@@ -136,6 +136,11 @@ see the [workstation tutorial](../workstation_script/Workstation_EDA_Tutorial_se
 
 ## 4. Integrate into CV-Wally only after the unit passes
 
+For the ready-to-apply patch, ws41 commands, and processor validation matrix,
+follow the [step-by-step CVW integration guide](xqmac8_cvw_integration.md).
+This section explains the design behind that patch; do not repeat the edits
+manually if you apply it.
+
 ### 4.1 What the official and local source support
 
 The official sources below were inspected at the smoke-test revision
@@ -264,10 +269,9 @@ first or use the independent comparison procedure above.
 - [x] Local Icarus compilation and all 1,027 vectors pass; five invalid-input
   controls fail as expected.
 - [ ] Repeat the unit test with VCS on ws41 and retain the evidence.
-- [ ] Processor instruction tests pass, including accumulator dependencies,
-  overlap, `x0`, and pipeline control cases.
-- [ ] Baseline instructions still work; configuration/patch and evidence are
-  reproducible.
+- [x] Local patched-core Verilator tests pass: instruction and dependency
+  checks, expected traps, scalar and packed GEMM, and swapped-build controls.
+- [ ] Repeat the integrated-core checks on ws41 and retain compile/run logs.
 
 Only then add `xqrequant8` and a checked model kernel, followed by cycle
 profiling and synthesis. A standalone unit pass does not demonstrate in-core
@@ -277,5 +281,7 @@ The model/Spike workflow in [README.md](../README.md) remains separate.
 Validation scope: the local CVW checkout was read at the pinned revision;
 the arithmetic unit was compiled/simulated locally with Icarus Verilog 11.0.
 Python regressions cover explicit failures with zero and nonzero exit status.
-The reported VCS reference pass is user-run evidence; revised-suite VCS and
-integrated-core verification remain pending. The CVW checkout was not modified.
+The reported standalone VCS reference pass is user-run evidence; the revised
+standalone suite and the integrated-core VCS suite still need confirmation
+on ws41. Local core checks used a disposable patched snapshot, not changes
+to the original CVW checkout.
