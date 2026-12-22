@@ -261,7 +261,7 @@ points to a baseline or integration regression; fix it before measuring.
 Retain the patch/source hashes, tool versions, build commands/logs, and all
 run transcripts. The integration does not require a testbench change.
 
-## 7. Finish the project evaluation
+## 7. Next milestone: benchmark a checked ResNet-18 convolution on ws41
 
 **Functional validation passed on ws41 (user-reported):** the checker exited
 `0` with seven passing checks and two intentional failures rejected.
@@ -275,27 +275,192 @@ GEMM is a small synthetic (M=8, N=16, K=32) workload, not full ResNet-18.
 Its scalar/X1 variants are correctness checks, **not** the complete B0/B1/X1/X2
 benchmark matrix.
 
-**Next milestone:** benchmark one representative kernel on ws41 in B0,
-software-optimized B1, and MAC X1. Add cycle and retired-instruction
-measurements around the same kernel region in all three modes, including
-packing when required and checking outputs outside the timed region.
-The current pass logs are correctness evidence, not benchmark results.
+### 7.1 What runs where
+
+Keep the passing correctness bundle and VCS logs from Section 6. The
+[new tile harness](../tests/rtl/xqmac8_conv_tile.c) calls the existing
+[ResNet convolution implementations](../src/benchmarks/resnet18_b0_executor.c)
+directly and links only the required constants and small metadata tables,
+not the full graph. It checks all 1,024 output bytes before sending the
+benchmark record and final `tohost=1` result.
+
+This measures operator **5** of the [frozen graph](../model/source/resnet18/graph_report.json):
+a 4×4×64 output tile starting at row/column (8,8), with a real 6×6×64 input
+halo from tensor 83 and expected output from tensor 66. The halo makes this
+equivalent to VALID convolution on the crop, not SAME with artificial crop
+padding. The tile includes **589,824 logical MACs**. This is a representative
+kernel measurement, not a full-layer or full-model timing result.
+
+| ELF | ws41 simulator | Kernel |
+|---|---|---|
+| `conv_tile_b0` | `off/sim_out` | Direct scalar convolution |
+| `conv_tile_b1` | `off/sim_out` | Patch reuse and unrolled scalar reduction |
+| `conv_tile_x1` | `on/sim_out` | Packed MAC and scalar requantization |
+
+The validated simulator builds can be reused without recompiling RTL. The
+old `scalar` and `gemm` files remain correctness tests; they do not contain
+this tile, B1, or counter instrumentation.
+
+### 7.2 Generate the reference and build the benchmark bundle (WSL/Bash)
+
+From the workload repository root, you can transfer the existing
+`build/cvw-conv-tile.tar.gz` directly if it was built from the current
+sources. Otherwise use the commands below. They regenerate matching
+LiteRT snapshots in an ignored directory. If the pinned model or LiteRT
+environment is missing, first follow [model preparation](port_model.md).
+The existing generated ResNet C headers can be reused if they match that
+model; the export command below recreates them from the same model before
+building.
+
+```bash
+model=model/source/resnet18/resnet18_int8_channelwise.tflite
+ref=build/cvw-tile-reference
+PYTHONPATH="$PWD" .venv/bin/python scripts/validate_litert_model.py \
+    --model "$model" --out-dir "$ref" --seed 20261104
+PYTHONPATH="$PWD" .venv/bin/python scripts/export_litert_model.py \
+    --model "$model" --out-dir model/exported/resnet18
+WALLY="$HOME/src/cvw" bash scripts/build_cvw_conv_tile.sh "$ref"
+```
+
+If the installed assembler requires explicit CSR support, retry only the
+build with `TILE_ARCH=rv64imc_zicsr`:
+
+```bash
+WALLY="$HOME/src/cvw" TILE_ARCH=rv64imc_zicsr bash scripts/build_cvw_conv_tile.sh "$ref"
+```
+
+The [builder](../scripts/build_cvw_conv_tile.sh) invokes the
+[fixture generator](../scripts/gen_cvw_conv_tile.py), builds the three ELFs,
+checks the emitted custom encodings, and includes matching images, symbol
+maps, disassembly, section sizes, hashes, and build metadata. It prints the
+staging directory and writes a **separate** archive. Transfer it:
+
+```bash
+tar -tzf build/cvw-conv-tile.tar.gz
+scp -P 11922 build/cvw-conv-tile.tar.gz m112062333@bigbird.ee.nthu.edu.tw:~/
+```
+
+### 7.3 Verify the transferred files (ws41/tcsh)
+
+Connect from WSL, then from the gateway:
+
+```sh
+ssh -p 11922 m112062333@bigbird.ee.nthu.edu.tw
+ssh m112062333@ws41
+```
+
+Run the remaining commands in one ws41 session. Stop on errors. Keep
+`sim_root` from the passing run; if reconnecting, set it to the recorded
+build directory (the confirmed one is shown below). Neither the original
+CVW checkout nor the correctness bundle is modified.
+
+```tcsh
+setenv WALLY "$HOME/cvw-xqmac8"
+set path = ( "$WALLY/bin" $path )
+rehash
+set sim_root = "$WALLY/sim/vcs/xqmac8.my9sqD"
+ls -l "$sim_root/off/sim_out" "$sim_root/on/sim_out"
+set bench_bundle = `mktemp -d "$HOME/cvw-conv-tile.XXXXXX"`
+tar -xzf "$HOME/cvw-conv-tile.tar.gz" -C "$bench_bundle"
+cd "$bench_bundle"
+sha256sum -c SHA256SUMS
+foreach elf_name (conv_tile_b0 conv_tile_b1 conv_tile_x1)
+    make -n -f "$WALLY/testbench/Makefile" WALLY="$WALLY" "$bench_bundle/${elf_name}.memfile" "$bench_bundle/${elf_name}.objdump.addr"
+end
+```
+
+Only if **all hashes matched** and Make would rebuild due to timestamps,
+refresh the verified companions and repeat the dry run. Retransfer missing
+or mismatched files instead.
+
+```tcsh
+foreach elf_name (conv_tile_b0 conv_tile_b1 conv_tile_x1)
+    touch -c "$bench_bundle/${elf_name}.memfile" "$bench_bundle/${elf_name}.objdump.addr" "$bench_bundle/${elf_name}.objdump.lab"
+    make -n -f "$WALLY/testbench/Makefile" WALLY="$WALLY" "$bench_bundle/${elf_name}.memfile" "$bench_bundle/${elf_name}.objdump.addr"
+end
+```
+
+### 7.4 Measure and check all three runs (ws41/tcsh)
+
+```tcsh
+python3 "$bench_bundle/run_cvw_conv_tile.py" "$sim_root/off/sim_out" "$sim_root/on/sim_out" --timeout 600
+echo $status
+```
+
+The [runner](../scripts/run_cvw_conv_tile.py) launches each ELF in a fresh
+simulation of the designated core. Require exit status `0` and three PASS
+lines. It checks both CVW pass messages, rejects simulator/preparation errors,
+requires exactly one valid counter record per mode, and writes
+`summary.csv` only after all three runs pass. Read the logs and CSV using
+the exact result directory printed by the runner. If a run times out, check
+its log first; the timeout refers to host runtime, not simulated cycles.
+
+If B0 stops after `Running 1 test` with no counter record, probe retirement
+with the pinned testbench's `INSTR_LIMIT` plusarg before raising the full
+suite's timeout. It prints a progress line every 100,000 retired instructions
+and ends the diagnostic at the specified limit:
+
+```tcsh
+cd "$bench_bundle"
+timeout 120s "$sim_root/off/sim_out" +TEST=none "+ElfFile=$bench_bundle/conv_tile_b0" +INSTR_LIMIT=100000 -no_save >& b0-progress.log
+echo $status
+tail -n 40 b0-progress.log
+```
+
+A `Reached ... 100000 instructions` line shows retirement is progressing;
+this is not a benchmark pass, even if the simulator exits zero. If the
+probe also times out without progress, inspect the startup and counter
+reads in the waveform/trace instead of repeatedly increasing the timeout.
+Do not add an instruction limit to the actual benchmark run.
+
+In the reported ws41 probe, B0 reached 100,000 retired instructions in
+10.69 seconds of simulator CPU time. The full B0 ELF executes about 8.57
+million instructions in Spike, so extrapolating the probe gives roughly
+15 minutes of host CPU time for B0 alone. This is a timeout estimate, not
+an RTL cycle measurement or a guarantee of wall time. For this host, use
+a 2,400-second **per-image** timeout for the full run:
+
+```tcsh
+python3 "$bench_bundle/run_cvw_conv_tile.py" "$sim_root/off/sim_out" "$sim_root/on/sim_out" --timeout 2400
+echo $status
+```
+
+Inspect the results on ws41 (replace `<printed-directory>` with the full
+path printed after `Logs:` i.e. `/home/m112/m112062333/cvw-conv-tile.jesFvi/bench-results.jh9il30x`):
+
+```tcsh
+set bench_results = "/home/m112/m112062333/cvw-conv-tile.jesFvi/bench-results.jh9il30x"
+cat "$bench_results/summary.csv"
+grep '^CVW_BENCH ' "$bench_results/B0.log" "$bench_results/B1.log" "$bench_results/X1.log"
+```
+
+The measured interval is the first kernel call after reset, without explicit
+cache warm-up. `mcycle` and `minstret` snapshots bracket the call, including
+required patch gathering, runtime packing, reduction and scalar
+requantization. Output checking and console reporting happen afterward.
+The CSV reports raw counter deltas and separate back-to-back sampling deltas;
+it does not silently subtract an estimated overhead. It also reports CPI and
+per-output costs. Compare B0→B1 and B1→X1 using
+`cycles_before / cycles_after`. Retain the CSV, all transcripts,
+`build-info.txt`, `fixture.json`, and `SHA256SUMS`.
+
+The X1 kernel should execute **73,728** packed MAC instructions if the grouped
+path is taken (`1,024×(576/8)`); that is a derived expectation, not a dynamic
+hardware count from this runner. Do not use simulator CPU time as processor
+performance. Synthesis and hardware-cost comparisons still belong to Step 8.
+
+## 8. Finish the project evaluation
 
 For the report:
 
-1. Keep the existing [Spike ISA results](../EXPERIMENTS.md) for the microbenchmark,
-   convolution, FC, and full model. Measure matching B0, optimized scalar B1,
-   and MAC X1 on a representative RTL kernel. Add X2 only after separately
-   integrating and verifying requantization. Use the same data, compiler flags,
-   memory/cache settings, and measured boundaries in each comparison. Include
-   required packing and scalar tail/requantization work, and exclude output
-   verification consistently for kernel-only measurements.
-2. Collect cycle and retired-instruction counter deltas over those boundaries
-   (e.g. machine-mode `mcycle` and `minstret` snapshots; account for sampling
-   overhead). Report CPI, cycles/output and speedup separately from the Spike
-   instruction metrics. **VCS host CPU time and simulation timestamps are
-   not hardware cycle counts or Fmax.** Rank at least three bottlenecks from
-   the measured evidence before choosing additional extensions.
+1. Keep the existing [Spike ISA results](../EXPERIMENTS.md) for the
+   microbenchmark, convolution, FC, and full model. Report the checked
+   tile's RTL cycle results separately. Add X2 after separately integrating
+   and verifying requantization.
+2. Use the tile counters and, if needed, targeted traces or cache/branch
+   counters to rank at least three bottlenecks. Instruction counts may
+   suggest packing or memory overhead, but do not by themselves measure
+   cache misses or pipeline stalls.
 3. Use the [synthesis flow](../workstation_script/Workstation_EDA_Tutorial_self.md#4-run-an-example-with-design-compiler)
    or RTL Architect for the SAED32/28 area and timing comparison. Use matching
    baseline/custom configurations, macro choices, clock constraints, and
