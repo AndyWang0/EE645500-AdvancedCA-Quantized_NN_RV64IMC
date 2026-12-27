@@ -1,0 +1,2 @@
+mode,cycles,instret,outputs,cycles_per_output,instret_per_output,cpi,sample_cycles,sample_instret
+X2,2960536,2772504,1024,2891.1484375,2707.5234375,1.0678202808724533,2,2

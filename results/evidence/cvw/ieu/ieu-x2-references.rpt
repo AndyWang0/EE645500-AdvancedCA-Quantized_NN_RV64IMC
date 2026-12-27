@@ -1,0 +1,764 @@
+ 
+****************************************
+Report : reference
+Design : ieuwrapper
+Version: X-2025.06
+Date   : Wed Dec 23 08:13:09 2026
+****************************************
+
+Attributes:
+    b - black box (unknown)
+   bo - allows boundary optimization
+    d - dont_touch
+   mo - map_only
+    h - hierarchical
+    n - noncombinational
+    r - removable
+    s - synthetic operator
+    u - contains unmapped logic
+
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       7     8.895040
+ieu__171949                   78985.668258       1  78985.668258  h, n
+-----------------------------------------------------------------------------
+Total 2 references                                  78994.563298
+
+****************************************
+Design: ieu__171949 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+controller__171949             1384.068244       1   1384.068244  h, n
+datapath__171949              77601.600014       1  77601.600014  h, n
+-----------------------------------------------------------------------------
+Total 2 references                                  78985.668258
+
+****************************************
+Design: controller__171949 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152      24    48.795650
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296       3     6.861888
+AND4X1_RVT         saed32rvt_tt1p05v25c     2.541440       8    20.331520
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440       7    17.790080
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+AO221X1_RVT        saed32rvt_tt1p05v25c     3.049728       7    21.348095
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872       1     3.303872
+AOI21X1_RVT        saed32rvt_tt1p05v25c     3.049728       3     9.149184
+AOI22X1_RVT        saed32rvt_tt1p05v25c     3.049728       2     6.099456
+HADDX1_RVT         saed32rvt_tt1p05v25c     3.303872       1     3.303872 r
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      36    45.745920
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720      23    29.226560
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       1     1.524864
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864      20    30.497279
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008      16    28.464128
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152      15    30.497282
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152      15    30.497282
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       2     5.082880
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440      21    53.370240
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       2     5.591168
+NOR4X1_RVT         saed32rvt_tt1p05v25c     3.049728      10    30.497279
+OA21X1_RVT         saed32rvt_tt1p05v25c     2.541440       3     7.624320
+OA22X1_RVT         saed32rvt_tt1p05v25c     2.541440       4    10.165760
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       6    18.298368
+OAI22X1_RVT        saed32rvt_tt1p05v25c     3.049728       3     9.149184
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      20    40.663042
+OR3X1_RVT          saed32rvt_tt1p05v25c     2.541440       7    17.790080
+OR4X1_RVT          saed32rvt_tt1p05v25c     3.558016       1     3.558016
+XNOR2X1_RVT        saed32rvt_tt1p05v25c     4.320448      12    51.845375
+XOR2X1_RVT         saed32rvt_tt1p05v25c     4.320448       6    25.922688
+XOR2X2_RVT         saed32rvt_tt1p05v25c     4.574592       2     9.149184
+flopenrc_WIDTH1_0                12.198912       1     12.198912  h, n
+flopenrc_WIDTH1_1                13.977920       1     13.977920  h, n
+flopenrc_WIDTH1_2                13.977920       1     13.977920  h, n
+flopenrc_WIDTH5_0                55.657537       1     55.657537  h, n
+flopenrc_WIDTH5_1                35.834305       1     35.834305  h, n
+flopenrc_WIDTH5_2                55.911681       1     55.911681  h, n
+flopenrc_WIDTH5_3                53.624385       1     53.624385  h, n
+flopenrc_WIDTH5_4                54.386817       1     54.386817  h, n
+flopenrc_WIDTH5_5                55.657537       1     55.657537  h, n
+flopenrc_WIDTH25                144.353795       1    144.353795  h, n
+flopenrc_WIDTH45                249.823558       1    249.823558  h, n
+mux2_WIDTH1                       3.812160       1      3.812160  h
+-----------------------------------------------------------------------------
+Total 43 references                                  1384.068244
+
+****************************************
+Design: flopenrc_WIDTH1_0 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AOI21X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       1     6.607744 n
+OA21X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+-----------------------------------------------------------------------------
+Total 3 references                                     12.198912
+
+****************************************
+Design: flopenrc_WIDTH1_1 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AOI21X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       1     6.607744 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+-----------------------------------------------------------------------------
+Total 4 references                                     13.977920
+
+****************************************
+Design: flopenrc_WIDTH1_2 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AOI21X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       1     6.607744 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+-----------------------------------------------------------------------------
+Total 4 references                                     13.977920
+
+****************************************
+Design: flopenrc_WIDTH5_0 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       1     6.607744 n
+DFFX2_RVT          saed32rvt_tt1p05v25c     7.116032       4    28.464128 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 6 references                                     55.657537
+
+****************************************
+Design: flopenrc_WIDTH5_1 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       3     7.624320
+DFFSSRX1_RVT       saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       2    13.215488 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 6 references                                     35.834305
+
+****************************************
+Design: flopenrc_WIDTH5_2 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       3    19.823233 n
+DFFX2_RVT          saed32rvt_tt1p05v25c     7.116032       2    14.232064 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       3     3.812160
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 6 references                                     55.911681
+
+****************************************
+Design: flopenrc_WIDTH5_3 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       1     2.033152
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       4    26.430977 n
+DFFX2_RVT          saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 6 references                                     53.624385
+
+****************************************
+Design: flopenrc_WIDTH5_4 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       1     2.033152
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       5    33.038721 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       3     3.812160
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 5 references                                     54.386817
+
+****************************************
+Design: flopenrc_WIDTH5_5 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       1     2.033152
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744       5    33.038721 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       4     5.082880
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 5 references                                     55.657537
+
+****************************************
+Design: flopenrc_WIDTH25 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      15    38.121600
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      15    99.116163 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+NOR3X2_RVT         saed32rvt_tt1p05v25c     3.049728       1     3.049728
+-----------------------------------------------------------------------------
+Total 5 references                                    144.353795
+
+****************************************
+Design: flopenrc_WIDTH45 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       1     2.033152
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      26    66.077440
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      25   165.193605 n
+DFFX2_RVT          saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       2     4.066304
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 7 references                                    249.823558
+
+****************************************
+Design: mux2_WIDTH1 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+-----------------------------------------------------------------------------
+Total 2 references                                      3.812160
+
+****************************************
+Design: datapath__171949 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       6    12.198913
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440       3     7.624320
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      47   119.447680
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      30    38.121600
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720      28    35.580160
+NAND2X4_RVT        saed32rvt_tt1p05v25c     3.303872       1     3.303872
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152      91   185.016841
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440      29    73.701760
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+OAI22X1_RVT        saed32rvt_tt1p05v25c     3.049728       2     6.099456
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      42    85.392388
+OR2X2_RVT          saed32rvt_tt1p05v25c     2.287296       7    16.011072
+OR3X1_RVT          saed32rvt_tt1p05v25c     2.541440      13    33.038720
+OR3X2_RVT          saed32rvt_tt1p05v25c     2.541440       1     2.541440
+alu__171949                    4176.856646       1   4176.856646  h
+comparator_WIDTH64              479.569734       1    479.569734  h
+extend__171949                  107.757057       1    107.757057  h
+flopenrc_WIDTH64_0              599.017423       1    599.017423  h, n
+flopenrc_WIDTH64_1              599.017423       1    599.017423  h, n
+flopenrc_WIDTH64_2              925.592475       1    925.592475  h, n
+flopenrc_WIDTH64_3              599.017423       1    599.017423  h, n
+flopenrc_WIDTH64_4              599.017423       1    599.017423  h, n
+flopenrc_WIDTH64_5              601.558863       1    601.558863  h, n
+flopenrc_WIDTH64_6              865.614484       1    865.614484  h, n
+flopenrc_WIDTH64_7              976.675415       1    976.675415  h, n
+mux2_WIDTH64_0                  177.646657       1    177.646657  h
+mux2_WIDTH64_1                  173.834497       1    173.834497  h
+mux2_WIDTH64_2                  178.663233       1    178.663233  h
+mux2_WIDTH64_3                  184.508545       1    184.508545  h
+mux3_WIDTH64_1                  245.503111       1    245.503111  h
+mux3_WIDTH64_2                  269.392646       1    269.392646  h
+mux3_WIDTH64_3                  271.425797       1    271.425797  h
+mux5_WIDTH64                    889.504006       1    889.504006  h
+regfile_64_0_0                29902.837687       1  29902.837687  h, n
+xqmac8                         4358.061270       1   4358.061270  h
+xqrequant8                    29799.654391       1  29799.654391  h
+-----------------------------------------------------------------------------
+Total 36 references                                 77601.600014
+
+****************************************
+Design: alu__171949 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152      11    22.364673
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296       1     2.287296
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440       4    10.165760
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      70   177.900801
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872      28    92.508419
+AO222X2_RVT        saed32rvt_tt1p05v25c     3.558016       2     7.116032
+AOI22X1_RVT        saed32rvt_tt1p05v25c     3.049728      30    91.491838
+FADDX1_RVT         saed32rvt_tt1p05v25c     4.828736      30   144.862075 r
+FADDX2_RVT         saed32rvt_tt1p05v25c     5.337024       1     5.337024 r
+HADDX1_RVT         saed32rvt_tt1p05v25c     3.303872      59   194.928454 r
+HADDX2_RVT         saed32rvt_tt1p05v25c     3.812160       1     3.812160 r
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720     122   155.027841
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720      49    62.265280
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       3     4.574592
+INVX4_RVT          saed32rvt_tt1p05v25c     2.033152       1     2.033152
+MUX21X1_RVT        saed32rvt_tt1p05v25c     3.303872      32   105.723907
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864     162   247.027961
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008      74   131.646594
+NAND3X1_RVT        saed32rvt_tt1p05v25c     2.795584       1     2.795584
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152      28    56.928259
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152      14    28.464129
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       2     5.082880
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+OAI222X1_RVT       saed32rvt_tt1p05v25c     3.812160       3    11.436480
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      36    73.193476
+XOR3X1_RVT         saed32rvt_tt1p05v25c     7.116032       1     7.116032
+XOR3X2_RVT         saed32rvt_tt1p05v25c     7.370176      30   221.105275
+shifter__171949                2304.069503       1   2304.069503  h
+-----------------------------------------------------------------------------
+Total 29 references                                  4176.856646
+
+****************************************
+Design: shifter__171949 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152      38    77.259780
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296       1     2.287296
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      51   129.613441
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872       1     3.303872
+AOI22X1_RVT        saed32rvt_tt1p05v25c     3.049728      49   149.436668
+AOI222X1_RVT       saed32rvt_tt1p05v25c     3.812160       3    11.436480
+HADDX1_RVT         saed32rvt_tt1p05v25c     3.303872       5    16.519361 r
+IBUFFX16_RVT       saed32rvt_tt1p05v25c     6.607744       1     6.607744
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720     142   180.442241
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       2     3.049728
+INVX4_RVT          saed32rvt_tt1p05v25c     2.033152       3     6.099456
+INVX8_RVT          saed32rvt_tt1p05v25c     3.049728       3     9.149184
+MUX41X1_RVT        saed32rvt_tt1p05v25c     5.591168      92   514.387449
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864     136   207.381498
+NAND2X2_RVT        saed32rvt_tt1p05v25c     2.795584       4    11.182336
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008      66   117.414530
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152       1     2.033152
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152      10    20.331521
+NBUFFX8_RVT        saed32rvt_tt1p05v25c     3.812160       2     7.624320
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       2     5.082880
+OA22X1_RVT         saed32rvt_tt1p05v25c     2.541440     260   660.774403
+OA222X1_RVT        saed32rvt_tt1p05v25c     3.303872       5    16.519361
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      26    52.861955
+mux3_WIDTH64_0                   90.729408       1     90.729408  h
+-----------------------------------------------------------------------------
+Total 25 references                                  2304.069503
+
+****************************************
+Design: mux3_WIDTH64_0 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND3X4_RVT         saed32rvt_tt1p05v25c     3.049728       1     3.049728
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440      32    81.326080
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       2     3.049728
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       1     2.033152
+-----------------------------------------------------------------------------
+Total 5 references                                     90.729408
+
+****************************************
+Design: comparator_WIDTH64 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152      27    54.895107
+AND4X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      42   106.740480
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872       2     6.607744
+AOI22X1_RVT        saed32rvt_tt1p05v25c     3.049728       1     3.049728
+AOI221X1_RVT       saed32rvt_tt1p05v25c     3.558016       2     7.116032
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      73    92.762560
+MUX41X1_RVT        saed32rvt_tt1p05v25c     5.591168       1     5.591168
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864      10    15.248640
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008       5     8.895040
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152       3     6.099456
+NOR4X1_RVT         saed32rvt_tt1p05v25c     3.049728       9    27.447551
+OA21X1_RVT         saed32rvt_tt1p05v25c     2.541440       7    17.790080
+OA22X1_RVT         saed32rvt_tt1p05v25c     2.541440      17    43.204480
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       4    12.198912
+OA222X1_RVT        saed32rvt_tt1p05v25c     3.303872       1     3.303872
+OAI221X1_RVT       saed32rvt_tt1p05v25c     3.558016       2     7.116032
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      29    58.961411
+-----------------------------------------------------------------------------
+Total 18 references                                   479.569734
+
+****************************************
+Design: extend__171949 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       7    14.232065
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296       1     2.287296
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440      19    48.287360
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440       5    12.707200
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       3     3.812160
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720       3     3.812160
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864       5     7.624320
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008       1     1.779008
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152       1     2.033152
+OA21X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+OA22X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       2     6.099456
+-----------------------------------------------------------------------------
+Total 12 references                                   107.757057
+
+****************************************
+Design: flopenrc_WIDTH64_0 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      64   422.895630 n
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 5 references                                    599.017423
+
+****************************************
+Design: flopenrc_WIDTH64_1 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      64   422.895630 n
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 5 references                                    599.017423
+
+****************************************
+Design: flopenrc_WIDTH64_2 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152      61   124.022278
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+DFFSSRX1_RVT       saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      61   403.072397 n
+DFFX2_RVT          saed32rvt_tt1p05v25c     7.116032       2    14.232064 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       8    10.165760
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720      50    63.536000
+INVX4_RVT          saed32rvt_tt1p05v25c     2.033152       1     2.033152
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864      12    18.298368
+NAND2X1_RVT        saed32rvt_tt1p05v25c     2.541440       2     5.082880
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440      57   144.862081
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      59   119.955974
+OR3X2_RVT          saed32rvt_tt1p05v25c     2.541440       1     2.541440
+-----------------------------------------------------------------------------
+Total 14 references                                   925.592475
+
+****************************************
+Design: flopenrc_WIDTH64_3 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      64   422.895630 n
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 5 references                                    599.017423
+
+****************************************
+Design: flopenrc_WIDTH64_4 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      64   422.895630 n
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 5 references                                    599.017423
+
+****************************************
+Design: flopenrc_WIDTH64_5 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       1     2.033152
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440      33    83.867520
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      31    78.784640
+DFFSSRX1_RVT       saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      63   416.287886 n
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+-----------------------------------------------------------------------------
+Total 8 references                                    601.558863
+
+****************************************
+Design: flopenrc_WIDTH64_6 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      19    48.287360
+DFFSSRX1_RVT       saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      63   416.287886 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      47    59.723840
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440      90   228.729601
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+NOR3X2_RVT         saed32rvt_tt1p05v25c     3.049728       1     3.049728
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      45    91.491845
+-----------------------------------------------------------------------------
+Total 9 references                                    865.614484
+
+****************************************
+Design: flopenrc_WIDTH64_7 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+DFFSSRX1_RVT       saed32rvt_tt1p05v25c     7.116032       1     7.116032 n
+DFFX1_RVT          saed32rvt_tt1p05v25c     6.607744      63   416.287886 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      65    82.596800
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       5    10.165761
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440     129   327.845761
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152      64   130.121735
+OR3X2_RVT          saed32rvt_tt1p05v25c     2.541440       1     2.541440
+-----------------------------------------------------------------------------
+Total 7 references                                    976.675415
+
+****************************************
+Design: mux2_WIDTH64_0 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       2     3.049728
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       4     8.132608
+-----------------------------------------------------------------------------
+Total 5 references                                    177.646657
+
+****************************************
+Design: mux2_WIDTH64_1 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720       4     5.082880
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       3     6.099456
+-----------------------------------------------------------------------------
+Total 3 references                                    173.834497
+
+****************************************
+Design: mux2_WIDTH64_2 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       3     4.574592
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       2     5.082880
+NBUFFX8_RVT        saed32rvt_tt1p05v25c     3.812160       1     3.812160
+-----------------------------------------------------------------------------
+Total 6 references                                    178.663233
+
+****************************************
+Design: mux2_WIDTH64_3 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       3     4.574592
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       6    12.198913
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       1     2.541440
+-----------------------------------------------------------------------------
+Total 5 references                                    184.508545
+
+****************************************
+Design: mux3_WIDTH64_1 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152       1     2.033152
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872      52   171.801350
+AO222X2_RVT        saed32rvt_tt1p05v25c     3.558016      12    42.696193
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720       2     2.541440
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       2     3.049728
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       9    18.298369
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+-----------------------------------------------------------------------------
+Total 8 references                                    245.503111
+
+****************************************
+Design: mux3_WIDTH64_2 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872      57   188.320710
+AO222X2_RVT        saed32rvt_tt1p05v25c     3.558016       3    10.674048
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864      12    18.298368
+NAND3X2_RVT        saed32rvt_tt1p05v25c     3.049728       4    12.198912
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       8    16.265217
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       3     7.624320
+NBUFFX8_RVT        saed32rvt_tt1p05v25c     3.812160       1     3.812160
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584       3     8.386752
+-----------------------------------------------------------------------------
+Total 10 references                                   269.392646
+
+****************************************
+Design: mux3_WIDTH64_3 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872      43   142.066501
+AO222X2_RVT        saed32rvt_tt1p05v25c     3.558016      16    56.928257
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720       1     1.270720
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864      15    22.872959
+NAND3X2_RVT        saed32rvt_tt1p05v25c     3.049728       5    15.248640
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152       6    12.198913
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       6    15.248640
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584       2     5.591168
+-----------------------------------------------------------------------------
+Total 8 references                                    271.425797
+
+****************************************
+Design: mux5_WIDTH64 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440      64   162.652161
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      78    99.116160
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720      53    67.348160
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152      19    38.629890
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       8    20.331520
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440     129   327.845761
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152       2     4.066304
+OR2X2_RVT          saed32rvt_tt1p05v25c     2.287296       4     9.149184
+OR3X1_RVT          saed32rvt_tt1p05v25c     2.541440      43   109.281920
+OR3X2_RVT          saed32rvt_tt1p05v25c     2.541440      19    48.287360
+-----------------------------------------------------------------------------
+Total 11 references                                   889.504006
+
+****************************************
+Design: regfile_64_0_0 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152     342   695.338019
+AND2X2_RVT         saed32rvt_tt1p05v25c     2.287296      35    80.055362
+AND2X4_RVT         saed32rvt_tt1p05v25c     2.795584       1     2.795584
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296      21    48.033217
+AND4X1_RVT         saed32rvt_tt1p05v25c     2.541440      13    33.038720
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440    4864 12361.564209
+DFFNX1_RVT         saed32rvt_tt1p05v25c     6.607744    1984 13109.764526 n
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720     176   223.646721
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864      12    18.298368
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008      12    21.348096
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152     192   390.365204
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152     272   553.017372
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       7    17.790080
+NOR4X1_RVT         saed32rvt_tt1p05v25c     3.049728     768  2342.191040
+OA21X2_RVT         saed32rvt_tt1p05v25c     2.795584       2     5.591168
+-----------------------------------------------------------------------------
+Total 15 references                                 29902.837687
+
+****************************************
+Design: xqmac8 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152     501  1018.609204
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296       1     2.287296
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+FADDX1_RVT         saed32rvt_tt1p05v25c     4.828736     522  2520.600102 r
+HADDX1_RVT         saed32rvt_tt1p05v25c     3.303872       1     3.303872 r
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720      62    78.784640
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720     103   130.884161
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864       1     1.524864
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864     108   164.685308
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008      35    62.265281
+NAND3X1_RVT        saed32rvt_tt1p05v25c     2.795584       1     2.795584
+NAND3X2_RVT        saed32rvt_tt1p05v25c     3.049728       3     9.149184
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152      38    77.259780
+OA21X1_RVT         saed32rvt_tt1p05v25c     2.541440       2     5.082880
+OA221X1_RVT        saed32rvt_tt1p05v25c     3.049728       4    12.198912
+OA222X1_RVT        saed32rvt_tt1p05v25c     3.303872       1     3.303872
+OAI21X1_RVT        saed32rvt_tt1p05v25c     3.049728       2     6.099456
+XNOR3X2_RVT        saed32rvt_tt1p05v25c     6.353600       1     6.353600
+XOR2X1_RVT         saed32rvt_tt1p05v25c     4.320448      20    86.408958
+XOR2X2_RVT         saed32rvt_tt1p05v25c     4.574592       2     9.149184
+XOR3X2_RVT         saed32rvt_tt1p05v25c     7.370176      21   154.773693
+-----------------------------------------------------------------------------
+Total 21 references                                  4358.061270
+
+****************************************
+Design: xqrequant8 
+****************************************
+Reference          Library       Unit Area   Count    Total Area   Attributes
+-----------------------------------------------------------------------------
+AND2X1_RVT         saed32rvt_tt1p05v25c     2.033152     136   276.508686
+AND2X2_RVT         saed32rvt_tt1p05v25c     2.287296       1     2.287296
+AND3X1_RVT         saed32rvt_tt1p05v25c     2.287296       2     4.574592
+AO21X1_RVT         saed32rvt_tt1p05v25c     2.541440      42   106.740480
+AO22X1_RVT         saed32rvt_tt1p05v25c     2.541440     104   264.309761
+AO222X1_RVT        saed32rvt_tt1p05v25c     3.303872       6    19.823233
+AOI21X1_RVT        saed32rvt_tt1p05v25c     3.049728     558  1701.748178
+AOI21X2_RVT        saed32rvt_tt1p05v25c     3.303872      30    99.116163
+AOI22X1_RVT        saed32rvt_tt1p05v25c     3.049728      76   231.779322
+FADDX1_RVT         saed32rvt_tt1p05v25c     4.828736    1019  4920.481809 r
+HADDX1_RVT         saed32rvt_tt1p05v25c     3.303872     188   621.127956 r
+IBUFFX32_RVT       saed32rvt_tt1p05v25c    11.690624       1    11.690624
+INVX0_RVT          saed32rvt_tt1p05v25c     1.270720     919  1167.791685
+INVX1_RVT          saed32rvt_tt1p05v25c     1.270720     479   608.674882
+INVX2_RVT          saed32rvt_tt1p05v25c     1.524864     283   431.536500
+INVX4_RVT          saed32rvt_tt1p05v25c     2.033152      18    36.596738
+MUX21X1_RVT        saed32rvt_tt1p05v25c     3.303872     118   389.856909
+MUX21X2_RVT        saed32rvt_tt1p05v25c     3.558016      72   256.177156
+NAND2X0_RVT        saed32rvt_tt1p05v25c     1.524864    1343  2047.892296
+NAND2X2_RVT        saed32rvt_tt1p05v25c     2.795584       1     2.795584
+NAND2X4_RVT        saed32rvt_tt1p05v25c     3.303872       2     6.607744
+NAND3X0_RVT        saed32rvt_tt1p05v25c     1.779008      18    32.022145
+NAND4X0_RVT        saed32rvt_tt1p05v25c     2.033152       3     6.099456
+NBUFFX2_RVT        saed32rvt_tt1p05v25c     2.033152     196   398.497812
+NBUFFX4_RVT        saed32rvt_tt1p05v25c     2.541440       9    22.872960
+NOR2X0_RVT         saed32rvt_tt1p05v25c     2.541440    1344  3415.695374
+NOR2X2_RVT         saed32rvt_tt1p05v25c     2.795584      38   106.232191
+NOR3X0_RVT         saed32rvt_tt1p05v25c     2.795584      26    72.685183
+NOR4X1_RVT         saed32rvt_tt1p05v25c     3.049728      45   137.237756
+OA21X1_RVT         saed32rvt_tt1p05v25c     2.541440       4    10.165760
+OA21X2_RVT         saed32rvt_tt1p05v25c     2.795584       2     5.591168
+OA22X1_RVT         saed32rvt_tt1p05v25c     2.541440       1     2.541440
+OAI21X1_RVT        saed32rvt_tt1p05v25c     3.049728     277   844.774633
+OAI21X2_RVT        saed32rvt_tt1p05v25c     3.303872     151   498.884688
+OAI22X1_RVT        saed32rvt_tt1p05v25c     3.049728    1095  3339.452069
+OR2X1_RVT          saed32rvt_tt1p05v25c     2.033152     321   652.641825
+OR2X2_RVT          saed32rvt_tt1p05v25c     2.287296      39    89.204546
+OR2X4_RVT          saed32rvt_tt1p05v25c     2.795584       3     8.386752
+OR3X1_RVT          saed32rvt_tt1p05v25c     2.541440      61   155.027841
+OR3X2_RVT          saed32rvt_tt1p05v25c     2.541440      34    86.408960
+OR4X1_RVT          saed32rvt_tt1p05v25c     3.558016      20    71.160321
+OR4X2_RVT          saed32rvt_tt1p05v25c     3.812160       4    15.248640
+XNOR2X1_RVT        saed32rvt_tt1p05v25c     4.320448    1108  4787.056297
+XNOR2X2_RVT        saed32rvt_tt1p05v25c     4.574592      32   146.386948
+XOR2X1_RVT         saed32rvt_tt1p05v25c     4.320448     121   522.774199
+XOR2X2_RVT         saed32rvt_tt1p05v25c     4.574592     232  1061.305370
+XOR3X2_RVT         saed32rvt_tt1p05v25c     7.370176      14   103.182462
+-----------------------------------------------------------------------------
+Total 47 references                                 29799.654391
+1

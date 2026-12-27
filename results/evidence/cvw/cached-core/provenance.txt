@@ -1,0 +1,21 @@
+c78e9d24a5eb6e825d63a83e1f2e94560d632db1
+ M src/cache/cacheway.sv
+ M src/generic/mem/ram1p1rwbe_64x128.sv
+ M src/generic/mem/ram1p1rwbe_64x44.sv
+ M src/ieu/controller.sv
+ M src/ieu/datapath.sv
+ M src/ieu/ieu.sv
+ M src/ieu/regfile.sv
+ M testbench/testbench.sv
+?? config/rv64imc_nn/
+?? config/rv64imc_nn_cost/
+?? config/rv64imc_nn_d64/
+?? src/ieu/xqmac8.sv
+?? src/ieu/xqrequant8.sv
+?? testbench/cvw_fetch_spill_probe.svh
+52a4b2eb0c4344c1adf86ff3cd5a975cde8ed71808b75efb774e52cc5cd96753  /home/m112/m112062333/ee6455-final/map-low.WZeDKx/synth_cvw_final.tcl
+dd02156ea917a5a6817323e74801331f9a01b6eb4bd05acdb0313f87385c6a80  /home/m112/m112062333/ee6455-final/map-low.WZeDKx/run.sh
+0e9694c58f33defe3e30d760daca919b167edaed4dc7847b07019830cb31fb7d  /home/m112/m112062333/ee6455-final/cvw-x2/config/rv64imc_nn/config.vh
+08836f822b1d208fbffbe09a6bef2212d5fe94141ffcca4fb89d9c22914a74b6  /home/m112/m112062333/ee6455-final/cvw-x2/src/ieu/xqmac8.sv
+d0200529ac2a5d43a8dd78ddaa90f2d4a705043e6e2580f842bd3306a0c8b6b1  /home/m112/m112062333/ee6455-final/cvw-x2/src/ieu/xqrequant8.sv
+e0dfa63f1f1a24a0d7165727784c9e9f9567a8fe6b6c5df0fcece32c4ca1de26  /home/m112/m112062333/ee6455-final/cvw-x2/src/generic/mem/ram1p1rwbe_64x128.sv

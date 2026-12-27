@@ -1,0 +1,104 @@
+--- a/src/ieu/controller.sv
++++ b/src/ieu/controller.sv
+@@ -61,6 +61,7 @@
+   output logic [1:0]  ForwardAE, ForwardBE,    // Select signals for forwarding multiplexers
+   output logic [1:0]  ForwardAccE,
+   output logic        XqmacE,
++  output logic        XqrequantE,
+   // Memory stage control signals
+   input  logic        StallM, FlushM,          // Stall, flush Memory stage
+   output logic [1:0]  MemRWE,                  // Mem read/write: MemRWE[1] = 1 for read, MemRWE[0] = 1 for write
+@@ -235,7 +236,15 @@
+     assign IWValidFunct3D = 1'b1;
+   end
+ 
+-  logic XqmacD;
++  logic XqmacD, XqrequantD;
++`ifdef CVW_XQREQUANT8
++  assign XqrequantD = (P.XLEN == 64) &&
++                      ((InstrD & 32'hfe00707f) == 32'h0200000b);
++`else
++  assign XqrequantD = 1'b0;
++`endif
++  flopenrc #(1) requantSel(clk, reset, FlushE, ~StallE,
++                          XqrequantD & InstrValidD & ~IllegalIEUFPUInstrD, XqrequantE);
+ `ifdef CVW_XQMAC8
+   assign XqmacD = (P.XLEN == 64) &&
+                   ((InstrD & 32'hfe00707f) == 32'h0000000b);
+@@ -250,7 +259,7 @@
+   always_comb begin
+     ControlsD = `CTRLW'b0_000_00_00_000_0_0_0_0_0_0_0_0_0_00_0_1; // default: Illegal instruction
+     case(OpD)
+-      7'b0001011: if (XqmacD) begin
++      7'b0001011: if (XqmacD || XqrequantD) begin
+                     ControlsD = '0; // legal, register operands, IEU result
+                     ControlsD[`CTRLW-1] = 1'b1; // RegWrite
+                   end
+--- a/src/ieu/datapath.sv
++++ b/src/ieu/datapath.sv
+@@ -31,6 +31,7 @@
+   input  logic [1:0]        ForwardAE, ForwardBE,    // Forward ALU operands from later stages
+   input  logic [1:0]        ForwardAccE,
+   input  logic              XqmacE,
++  input  logic              XqrequantE,
+   input  logic              W64E, UW64E,             // W64/.uw-type instruction
+   input  logic              SubArithE,               // Subtraction or arithmetic shift
+   input  logic              ALUSrcAE, ALUSrcBE,      // ALU operands
+@@ -90,7 +91,7 @@
+ `else
+   localparam bit HasMAC = 1'b0;
+ `endif
+-  logic [P.XLEN-1:0] AccD, NormalResultE;
++  logic [P.XLEN-1:0] AccD, NormalResultE, MacOrNormalE;
+   regfile #(P.XLEN, P.E_SUPPORTED, P.LATCH_BASED_REGISTERFILE) regf(
+     .clk, .reset, .we3(RegWriteW), .a1(Rs1D), .a2(Rs2D), .a3(RdW),
+     .wd3(ResultW), .rd1(R1D), .rd2(R2D),
+@@ -119,8 +120,17 @@
+     mux3 #(64) accMux(AccE, ResultW, IFResultM, ForwardAccE, ForwardedAccE);
+     xqmac8 unit(.acc(ForwardedAccE), .a(ForwardedSrcAE),
+                 .w(ForwardedSrcBE), .result(MacResultE));
+-    assign IEUResultE = XqmacE ? MacResultE : NormalResultE;
+-  end else assign IEUResultE = NormalResultE;
++    assign MacOrNormalE = XqmacE ? MacResultE : NormalResultE;
++  end else assign MacOrNormalE = NormalResultE;
++`ifdef CVW_XQREQUANT8
++  if (P.XLEN == 64) begin : requant
++    logic [63:0] RequantResultE;
++    xqrequant8 unit(.accumulator(ForwardedSrcAE), .params(ForwardedSrcBE),
++                    .result(RequantResultE));
++    assign IEUResultE = XqrequantE ? RequantResultE : MacOrNormalE;
++  end else
++`endif
++  assign IEUResultE = MacOrNormalE;
+ 
+   // Memory stage pipeline register
+   flopenrc #(P.XLEN) SrcAMReg(clk, reset, FlushM, ~StallM, SrcAE, SrcAM);
+--- a/src/ieu/ieu.sv
++++ b/src/ieu/ieu.sv
+@@ -87,7 +87,7 @@
+   logic [6:0] Funct7E;
+ 
+   // Forwarding signals
+-  logic XqmacE;
++  logic XqmacE, XqrequantE;
+   logic [1:0] ForwardAccE;
+   logic [4:0] Rs1D, Rs2D;
+   logic [4:0] Rs2E;                                           // Source registers
+@@ -98,7 +98,7 @@
+   logic [1:0] CZeroE;                                         // {czero.nez, czero.eqz} instructions active
+ 
+   controller #(P) c(
+-    .XqmacE, .ForwardAccE,
++    .XqmacE, .XqrequantE, .ForwardAccE,
+     .clk, .reset, .StallD, .FlushD, .InstrD, .STATUS_FS, .ENVCFG_CBE, .ImmSrcD,
+     .IllegalIEUFPUInstrD, .IllegalBaseInstrD,
+     .StructuralStallD, .LoadStallD, .StoreStallD, .Rs1D, .Rs2D, .Rs2E,
+@@ -113,7 +113,7 @@
+     .RdW, .RdE, .RdM);
+ 
+   datapath #(P) dp(
+-    .XqmacE, .ForwardAccE,
++    .XqmacE, .XqrequantE, .ForwardAccE,
+     .clk, .reset, .ImmSrcD, .InstrD, .Rs1D, .Rs2D, .Rs2E, .StallE, .FlushE, .ForwardAE, .ForwardBE, .W64E, .UW64E, .SubArithE,
+     .Funct3E, .Funct7E, .ALUSrcAE, .ALUSrcBE, .ALUResultSrcE, .ALUSelectE, .JumpE, .BranchSignedE,
+     .PCE, .PCLinkE, .FlagsE, .IEUAdrE, .ForwardedSrcAE, .ForwardedSrcBE, .BSelectE, .ZBBSelectE, .BALUControlE, .BMUActiveE, .CZeroE,

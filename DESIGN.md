@@ -172,4 +172,7 @@ The ISA reduces arithmetic instructions but does not remove memory traffic
 or packing. Per-channel explicit parameters avoid hidden state but require
 parameter preparation. A 64-bit accumulator avoids special accumulator
 registers but introduces a read-modify-write dependency. RTL hazard logic,
-latency, area, and critical-path cost require separate hardware evaluation.
+latency, area, and critical-path cost are evaluated separately in the
+[CV-Wally report](docs/report_final.md). Both custom units use the
+ordinary execution and writeback pipeline; only the MAC needs a third
+register read and corresponding forwarding/hazard logic.

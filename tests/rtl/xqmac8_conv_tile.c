@@ -35,8 +35,11 @@ __asm__(".section .text.init,\"ax\"\n"
 #elif RESNET18_EXECUTION_MODE == 2
 #define TILE_KERNEL conv2d_custom
 #define TILE_MODE "X1"
+#elif RESNET18_EXECUTION_MODE == 3
+#define TILE_KERNEL conv2d_custom
+#define TILE_MODE "X2"
 #else
-#error Tile benchmark only supports B0, B1 and X1
+#error Tile benchmark only supports B0, B1, X1 and X2
 #endif
 
 static inline void snapshot(uint64_t *cycles, uint64_t *instructions)

@@ -4,6 +4,7 @@ deliverables_mid.md
 build/
 *.trace
 .venv/
+__pycache__/
 *.tflite
 model/test_vectors/host_validation/intermediate/
 model/exported/resnet18/
@@ -14,7 +15,16 @@ results/raw/*
 *report_midterm.md
 *benchmark_audit.md
 *.pdf
+docs/report_final.pdf
 *speech.md
 workstation_script
 remaining_work_for_final.md
 *report_final.md
+docs/report_final.md
+midterm_slides_outline.md
+final_slides_outline.md
+final_script.md
+final_presentation.md
+final_presentation.html
+cvw_final_reproduction.md
+offline_prepacking_impl.md

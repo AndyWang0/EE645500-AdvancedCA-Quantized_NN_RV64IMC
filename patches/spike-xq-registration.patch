@@ -1,0 +1,54 @@
+diff --git a/riscv/encoding.h b/riscv/encoding.h
+index 433bfe7d..e938e99d 100644
+--- a/riscv/encoding.h
++++ b/riscv/encoding.h
+@@ -1611,6 +1611,12 @@
+ #define MASK_MSLTU 0xfe00707f
+ #define MATCH_MUL 0x2000033
+ #define MASK_MUL 0xfe00707f
++/* EE645500 begin: custom-0 encodings for the quantized NN instructions. */
++#define MATCH_XQMAC8 0x0000000b
++#define MASK_XQMAC8 0xfe00707f
++#define MATCH_XQREQUANT8 0x0200000b
++#define MASK_XQREQUANT8 0xfe00707f
++/* EE645500 end. */
+ #define MATCH_MUL_H00 0x8200303b
+ #define MASK_MUL_H00 0xfe00707f
+ #define MATCH_MUL_H01 0x9200103b
+@@ -6138,6 +6144,10 @@ DECLARE_INSN(xperm16, MATCH_XPERM16, MASK_XPERM16)
+ DECLARE_INSN(xperm32, MATCH_XPERM32, MASK_XPERM32)
+ DECLARE_INSN(xperm4, MATCH_XPERM4, MASK_XPERM4)
+ DECLARE_INSN(xperm8, MATCH_XPERM8, MASK_XPERM8)
++/* EE645500 begin: expose custom instructions to Spike's decoder. */
++DECLARE_INSN(xqmac8, MATCH_XQMAC8, MASK_XQMAC8)
++DECLARE_INSN(xqrequant8, MATCH_XQREQUANT8, MASK_XQREQUANT8)
++/* EE645500 end. */
+ DECLARE_INSN(zip, MATCH_ZIP, MASK_ZIP)
+ DECLARE_INSN(zip16hp, MATCH_ZIP16HP, MASK_ZIP16HP)
+ DECLARE_INSN(zip16p, MATCH_ZIP16P, MASK_ZIP16P)
+diff --git a/riscv/riscv.mk.in b/riscv/riscv.mk.in
+index df29533a..1d91de5c 100644
+--- a/riscv/riscv.mk.in
++++ b/riscv/riscv.mk.in
+@@ -223,6 +223,13 @@ riscv_insn_ext_m = \
+ 	remuw \
+ 	remw \
+ 
++# EE645500 begin
++# Add the project custom instructions to Spike's generated instruction set.
++riscv_insn_ext_xq = \
++	xqmac8 \
++	xqrequant8 \
++# EE645500 end
++
+ riscv_insn_ext_f = \
+ 	fadd_s \
+ 	fclass_s \
+@@ -1816,6 +1823,7 @@ riscv_insn_list = \
+ 	$(riscv_insn_ext_f) \
+ 	$(riscv_insn_ext_d) \
+ 	$(riscv_insn_ext_m) \
++	$(riscv_insn_ext_xq) \
+ 	$(riscv_insn_ext_b) \
+ 	$(riscv_insn_ext_a) \
+ 	$(if $(HAVE_INT128),$(riscv_insn_ext_v),) \

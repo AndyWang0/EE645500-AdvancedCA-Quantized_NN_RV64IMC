@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-SPIKE_BIN="${SPIKE_BIN:-/home/andy/src/riscv-isa-sim/build/spike}"
+SPIKE_BIN="${SPIKE_BIN:-$HOME/src/riscv-isa-sim/build/spike}"
 SPIKE_INSTRUCTIONS="${SPIKE_INSTRUCTIONS:-0}"
 SPIKE_TIMEOUT="${SPIKE_TIMEOUT:-1800}"
 MODE="${1:-0}"
@@ -54,7 +54,10 @@ timeout "$SPIKE_TIMEOUT" "$SPIKE_BIN" "${SPIKE_ARGS[@]}" \
 SPIKE_STATUS=$?
 set -e
 
-if [ "$SPIKE_STATUS" -eq 0 ]; then
+validation_stdout="results/raw/resnet18_${MODE_NAME}_validation.stdout"
+if [ "$SPIKE_STATUS" -eq 0 ] &&
+    [ "$(grep -cFx 'RESNET18_PASS tensors=38' "$validation_stdout" || true)" -eq 1 ] &&
+    ! grep -q '^RESNET18_FAIL ' "$validation_stdout"; then
     echo "Spike ${MODE_NAME^^} validation passed"
     exit 0
 fi
@@ -64,11 +67,11 @@ if [ "$SPIKE_STATUS" -eq 124 ]; then
     exit 124
 fi
 
-if grep -q '^RESNET18_FAIL ' "results/raw/resnet18_${MODE_NAME}_validation.stdout"; then
-    cat "results/raw/resnet18_${MODE_NAME}_validation.stdout"
+if grep -q '^RESNET18_FAIL ' "$validation_stdout"; then
+    cat "$validation_stdout"
     exit 1
 fi
 
-echo "Spike validation terminated unexpectedly with status $SPIKE_STATUS" >&2
+echo "Spike validation did not confirm 38 tensors (status $SPIKE_STATUS)" >&2
 cat "results/raw/resnet18_${MODE_NAME}_validation.stderr" >&2
 exit 2

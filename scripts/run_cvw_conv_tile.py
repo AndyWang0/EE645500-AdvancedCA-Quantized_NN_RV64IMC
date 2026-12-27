@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the three checked convolution images under ws41 VCS."""
+"""Run the checked convolution images under ws41 VCS."""
 
 import argparse
 import csv
@@ -17,6 +17,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("off", type=Path)
     parser.add_argument("on", type=Path)
+    parser.add_argument("--x2-only", action="store_true",
+                        help="run only X2 on the second simulator; preserve prior baseline measurements")
     parser.add_argument("--timeout", type=int, default=600, help="seconds per image")
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -33,11 +35,14 @@ def main():
         f"host={os.uname().nodename}\nWALLY={os.environ.get('WALLY', '')}\noff={off}\non={on}\n"
     )
     rows = []
-    for mode, elf_name, simulator in (
+    variants = (
         ("B0", "conv_tile_b0", off),
         ("B1", "conv_tile_b1", off),
         ("X1", "conv_tile_x1", on),
-    ):
+    )
+    if args.x2_only:
+        variants = (("X2", "conv_tile_x2", on),)
+    for mode, elf_name, simulator in variants:
         elf = bundle / elf_name
         log = results / f"{mode}.log"
         with log.open("w") as stream:

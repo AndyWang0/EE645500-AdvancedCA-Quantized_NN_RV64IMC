@@ -451,28 +451,8 @@ performance. Synthesis and hardware-cost comparisons still belong to Step 8.
 
 ## 8. Finish the project evaluation
 
-For the report:
-
-1. Keep the existing [Spike ISA results](../EXPERIMENTS.md) for the
-   microbenchmark, convolution, FC, and full model. Report the checked
-   tile's RTL cycle results separately. Add X2 after separately integrating
-   and verifying requantization.
-2. Use the tile counters and, if needed, targeted traces or cache/branch
-   counters to rank at least three bottlenecks. Instruction counts may
-   suggest packing or memory overhead, but do not by themselves measure
-   cache misses or pipeline stalls.
-3. Use the [synthesis flow](../workstation_script/Workstation_EDA_Tutorial_self.md#4-run-an-example-with-design-compiler)
-   or RTL Architect for the SAED32/28 area and timing comparison. Use matching
-   baseline/custom configurations, macro choices, clock constraints, and
-   library corners. Ensure the synthesis source list contains the MAC and
-   propagate `CVW_XQMAC8` to RTL analysis **only** for X1; the VCS `--define`
-   flag does not affect synthesis. Verify the mapped custom variant actually
-   contains the new path. Report critical path/Fmax and area delta; compare
-   execution time using cycles divided by frequency where clocks differ.
-4. Evaluate at least one specified target in its proper scope: **≥2× dynamic
-   instruction reduction for a major GEMM/FC kernel**, **≥2× kernel cycle
-   speedup**, or **≥1.5× end-to-end model speedup**. If below target, explain
-   the limiting bottleneck quantitatively. Report instruction reduction,
-   MACs/instruction, loads/stores per MAC, custom-op frequency, and code size
-   alongside the hardware metrics. This guide does not establish a performance
-   target, full-model RTL correctness, or timing closure.
+Continue with the [final reproduction guide](cvw_final_reproduction.md)
+for exact commands to apply the incremental requantization patch, validate
+X2, collect hardware-counter and cache results, and map the core with
+the SAED32 libraries. The [final report](report_final.md) separates the
+measured RTL cycle speedups from full-model Spike instruction reductions.

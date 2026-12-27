@@ -1,0 +1,21 @@
+CVW revision: c78e9d24a5eb6e825d63a83e1f2e94560d632db1
+riscv64-unknown-elf-gcc () 10.2.0
+Copyright (C) 2020 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+bd35bdc03f3b0b4036d63df7f0b22320f4d7a0444c462960867ec2ff3e323c3d  scripts/build_cvw_conv_tile.sh
+297ed20c567822ce865491f7347c317ac8628de5b5ba59a0fc3a400e3b835bb1  scripts/gen_cvw_conv_tile.py
+aa6af90db00c17566f52932d06edb4353454e50ffa3d49f52fe32782a8371e96  scripts/run_cvw_conv_tile.py
+24de95d2b404f6a2a85bc0670ec2e32f80a284c9e7ab5af61d3e2a62278f4d5d  scripts/check_xqmac8_cvw.py
+86c41532cbaabd66279757ecdf1a91129beb136758e1a1830f67d3b68f2b48b6  tests/rtl/xqmac8_conv_tile.c
+256b7a1010b3ac7868d0a3e8b370ddb755525b0104e98fe95d6cf8123c1a39b5  tests/rtl/xqmac8_core.ld
+33c6f365f979052080b54006b60bf9daabe116627ef1785d706d102717d8cebd  src/benchmarks/resnet18_b0_executor.c
+5fa7aed24494e1581ed357746b62b4d53d91dd6a877b8883c104aba25438133e  src/kernels/qgemm.c
+b76f9c1994d4dfca766d5f90a4241df9cad10ff1c4e19f231c3082b2e094cd5a  src/kernels/qgemm.h
+71bb48e40b474ae340046916a577e6676b89bd93c00bb69836874302ddcdb4e2  src/kernels/xq_ops.h
+8278cfb91bde442d15092c0deecba7f98bbefd7c431b07733147042e0a445f07  model/exported/resnet18/resnet18_graph.h
+503db7a036d68712c4f3d8548a0d60732ac4a78e3bf0b3381cd4e4745a992c4d  model/exported/resnet18/resnet18_weights.h
+4197454c278d2aabf94f17b0078aeebafeb1c200ff625a806ea15101439495bc  model/exported/resnet18/resnet18_biases.h
+cd727adc8c1824a3109874c9600c7c617c44efd634cb49a8b19f5b896e250d17  model/exported/resnet18/resnet18_quant_params.h
+riscv64-unknown-elf-gcc -march=rv64imc -mabi=lp64 -mcmodel=medany -O3 -std=c11 -ffreestanding -fno-builtin -nostdlib -nostartfiles -ffunction-sections -fdata-sections -Wl\,--gc-sections -Wl\,--no-relax -T tests/rtl/xqmac8_core.ld -I /home/andy/EE645500-AdvancedCA-Quantized_NN_RV64IMC/build/cvw-conv-tile.trQWeV -DRESNET18_EXECUTION_MODE=3 tests/rtl/xqmac8_conv_tile.c src/kernels/qgemm.c -o /home/andy/EE645500-AdvancedCA-Quantized_NN_RV64IMC/build/cvw-conv-tile.trQWeV/conv_tile_x2 

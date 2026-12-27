@@ -1,0 +1,7 @@
+scope,config,variant,clock_constraint_ns,cell_area_um2,macro_area_um2,critical_path_ns,setup_wns_ns,violating_setup_paths,leaf_cells
+ieu,rv64imc_nn,baseline,5.0,38114.992906,0,6.42,-1.45,36,11231
+ieu,rv64imc_nn,x1,5.0,47331.270909,0,7.08,-2.11,52,14428
+ieu,rv64imc_nn,x2,5.0,78994.563298,0,7.31,-2.34,83,26101
+cached_core,rv64imc_nn,baseline,5.0,3636477.222728,2444217.046875,11.72,-6.74,88635,338664
+cached_core,rv64imc_nn,x1,5.0,3647264.364172,2444217.046875,11.52,-6.55,88645,341108
+cached_core,rv64imc_nn,x2,5.0,3667407.309390,2444217.046875,12.10,-7.12,88701,348429

@@ -17,6 +17,10 @@ CASES = (
     ("on", "bad_funct3", True), ("on", "bad_funct7", True),
     ("on", "gemm", True), ("off", "mac", False), ("on", "disabled", False),
 )
+REQUANT_CASES = (
+    ("off", "requant_disabled", True), ("on", "requant", True),
+    ("off", "requant", False), ("on", "requant_disabled", False),
+)
 
 
 def check_log(output, elf, should_pass):
@@ -39,6 +43,8 @@ def main():
     parser.add_argument("off", type=Path, help="feature-disabled simulator executable")
     parser.add_argument("on", type=Path, help="feature-enabled simulator executable")
     parser.add_argument("--verilator", action="store_true", help="omit VCS -no_save")
+    parser.add_argument("--requant", action="store_true",
+                        help="check the X2 bundle with MAC-only and MAC+requant simulators")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per program")
     args = parser.parse_args()
     if args.timeout < 1:
@@ -51,7 +57,8 @@ def main():
         parser.error("use separate disabled and enabled builds")
     evidence = Path(tempfile.mkdtemp(prefix="results.", dir=images))
     print(f"Logs: {evidence}", flush=True)
-    for mode, name, should_pass in CASES:
+    cases = REQUANT_CASES if args.requant else CASES
+    for mode, name, should_pass in cases:
         elf = images / name
         command = [str(tools[mode]), "+TEST=none", f"+ElfFile={elf}"]
         if not args.verilator:
@@ -66,7 +73,8 @@ def main():
         if status or not check_log(log.read_text(errors="replace"), elf, should_pass):
             sys.exit(f"Unexpected result (process status {status}): {log}")
         print(mode, name, "PASS" if should_pass else "rejected as expected", flush=True)
-    print("PASS: 7 CVW checks and 2 intentional failures")
+    positive = sum(should_pass for _, _, should_pass in cases)
+    print(f"PASS: {positive} CVW checks and {len(cases) - positive} intentional failures")
 
 
 if __name__ == "__main__":

@@ -4,9 +4,19 @@ Bare-metal W8A8 ResNet-18 inference with two custom RV64 instructions:
 `xqmac8` performs eight signed INT8 multiply-accumulates; `xqrequant8`
 performs fixed-point scaling, rounding, zero-point addition, and saturation.
 
-The midterm evaluation covers ISA semantics, functional verification, and
-dynamic instruction counts in modified Spike. CV-Wally RTL, cycle/CPI,
-frequency, area, and PPA measurements are outside this evaluation.
+Spike measures ISA-level behavior for the complete model. The final
+evaluation integrates both instructions into CV-Wally and checks cycle,
+retirement, and cache behavior on a representative convolution tile.
+
+## Final deliverables
+
+| Component | Location |
+|---|---|
+| Report and presentation | [Report PDF](docs/report_final.pdf), [Markdown source](docs/report_final.md), [slides](docs/final_presentation.html), [speaker notes](docs/final_presentation.md) |
+| Workstation and synthesis workflow | [Final reproduction guide](docs/cvw_final_reproduction.md) |
+| CV-Wally RTL | [MAC and requantization patches](patches/), [unit RTL](src/rtl/) |
+| Hardware tests and timing harness | [RTL tests](tests/rtl/), [MAC integration guide](docs/xqmac8_cvw_integration.md) |
+| Hardware and ISA measurements | [Kernel cycles and CPI inputs](results/tables/cvw_final_tile.csv), [RTL event counts](results/tables/cvw_final_hpm.csv), [synthesis](results/tables/cvw_final_synthesis.csv), [raw CV-Wally evidence](results/evidence/cvw/), [tile Spike counts](results/tables/cvw_final_tile_spike.csv) |
 
 ## Midterm deliverables
 
@@ -29,16 +39,16 @@ All four modes passed tensor-level validation for the deterministic fixture.
 
 | Mode | Convolution | Dynamic instructions | `xqmac8` | `xqrequant8` | MAC/instruction | `.text` bytes |
 |---|---|---:|---:|---:|---:|---:|
-| B0 | Scalar | 25,847,519,995 | 0 | 0 | 0.070184 | 9,178 |
-| B1 | Software-optimized scalar | 8,987,379,995 | 0 | 0 | 0.201847 | 11,234 |
-| X1 | B1 traversal with packed MAC | 8,609,609,995 | 226,394,112 | 0 | 0.210703 | 11,436 |
-| X2 | X1 with custom requantization | 8,504,784,995 | 226,394,112 | 2,384,360 | 0.213300 | 11,526 |
+| B0 | Scalar | 25,846,764,995 | 0 | 0 | 0.070186 | 9,148 |
+| B1 | Software-optimized scalar | 8,986,624,995 | 0 | 0 | 0.201864 | 11,204 |
+| X1 | B1 traversal with packed MAC | 8,608,859,995 | 226,394,112 | 0 | 0.210722 | 11,406 |
+| X2 | X1 with custom requantization | 8,504,029,995 | 226,394,112 | 2,384,360 | 0.213319 | 11,496 |
 
 Source: [complete-model summary](results/tables/resnet18_summary.csv).
 Counts cover executed ELF instructions, including setup, checksum, and
 termination; reset-ROM instructions are excluded. B0/B1 execute no custom
-instructions. Incremental reductions are 65.2292% for B0 → B1, 4.2033% for
-B1 → X1, and 1.2175% for X1 → X2. Runtime weight packing limits the ISA gain.
+instructions. Incremental reductions are 65.2311% for B0 → B1, 4.2036% for
+B1 → X1, and 1.2177% for X1 → X2. Runtime weight packing limits the ISA gain.
 
 The [synthetic GEMM](results/tables/synthetic/summary.csv) uses M=8, N=16,
 K=32 and retires 62,003 / 54,053 / 39,537 instructions in B0 / X1 / X2.
@@ -59,9 +69,8 @@ Operator contributions, bottlenecks, and target assessment are in
 Keep Spike outside this repository. Follow the
 [integration guide](src/isa/spike_custom_instruction.md) to register the
 encodings, install the instruction bodies, and build the simulator.
-The recorded custom revision is
-`a80897fc5b7b6c491019b58145338e1678a30366`; it is local provenance, not
-an upstream checkout target. 
+The guide includes the exact upstream base and a small registration patch;
+the recorded custom revision identifies the measured executable.
 
 Every simulator command below requires the path to the custom executable;
 replace `/absolute/path/to/riscv-isa-sim/build/spike`. An unmodified system
@@ -215,11 +224,11 @@ For the small synthetic benchmark:
 SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/run_synthetic_benchmarks.sh
 ~~~
 
-Outputs are isolated under [results/tables/synthetic/](results/tables/synthetic/)
-and [results/raw/synthetic/](results/raw/synthetic/). Source and binary
-fixtures reside in model-specific `synthetic/` directories.
+The checked-in summaries are under [results/tables/synthetic/](results/tables/synthetic/).
+The runner writes fresh raw outputs to `results/raw/synthetic/`.
+Source and binary fixtures reside in model-specific `synthetic/` directories.
 Compatibility entry points and output locations are documented in the
 [synthetic workflow](docs/synthetic_workflow.md).
 
-New raw artifacts are ignored by Git. Required evidence must be included in
-the submission or distributed through an accessible archive.
+New raw outputs are ignored by Git. The curated [evidence](results/evidence/)
+directory is included in the handoff separately from generated outputs.

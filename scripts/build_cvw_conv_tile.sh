@@ -9,6 +9,10 @@ rev=c78e9d24a5eb6e825d63a83e1f2e94560d632db1
     exit 1
 }
 reference_dir=${1:-build/cvw-tile-reference}
+case ${2:-} in
+    ""|--x2) ;;
+    *) echo "Usage: $0 [reference-directory] [--x2]" >&2; exit 2 ;;
+esac
 mkdir -p build
 out=$(mktemp -d "$PWD/build/cvw-conv-tile.XXXXXX")
 python3 scripts/gen_cvw_conv_tile.py "$reference_dir" "$out"
@@ -25,8 +29,25 @@ flags=(-march="$arch" -mabi=lp64 -mcmodel=medany -O3 -std=c11
         src/benchmarks/resnet18_b0_executor.c src/kernels/{qgemm.c,qgemm.h,xq_ops.h} \
         model/exported/resnet18/{resnet18_graph.h,resnet18_weights.h,resnet18_biases.h,resnet18_quant_params.h}
 } > "$out/build-info.txt"
-names=(conv_tile_b0 conv_tile_b1 conv_tile_x1)
-for mode in 0 1 2; do
+names=(conv_tile_b0 conv_tile_b1 conv_tile_x1 conv_tile_x2)
+modes=(0 1 2)
+archive=cvw-conv-tile.tar.gz
+if [[ ${2:-} == --x2 ]]; then
+    modes=(3)
+    archive=cvw-conv-tile-x2.tar.gz
+    sha256sum scripts/gen_xqrequant8_vectors.py tests/rtl/xqrequant8_core.S >> "$out/build-info.txt"
+    python3 scripts/gen_xqrequant8_vectors.py "$out/requant_vectors.inc"
+    for test_name in requant requant_disabled; do
+        trap_flag=()
+        if [[ "$test_name" == requant_disabled ]]; then trap_flag=(-DEXPECT_TRAP); fi
+        "$compiler" "${flags[@]}" "${trap_flag[@]}" tests/rtl/xqrequant8_core.S -o "$out/$test_name"
+        riscv64-unknown-elf-objdump -d "$out/$test_name" > "$out/$test_name.objdump"
+        python3 "$cvw/bin/elf2hex" "$out/$test_name" "$out/$test_name.memfile"
+        bash "$cvw/bin/extractFunctionRadix.sh" "$out/$test_name"
+        grep -qx tohost "$out/$test_name.objdump.lab"
+    done
+fi
+for mode in "${modes[@]}"; do
     elf="$out/${names[mode]}"
     command=("$compiler" "${flags[@]}" -DRESNET18_EXECUTION_MODE="$mode"
              tests/rtl/xqmac8_conv_tile.c src/kernels/qgemm.c -o "$elf")
@@ -46,7 +67,7 @@ from pathlib import Path
 words = [int(word, 16) for word in re.findall(
     r"^\s*[0-9a-f]+:\s+([0-9a-f]{8})\s", Path(sys.argv[1]).read_text(), re.M)]
 custom = {word & 0xfe00707f for word in words if word & 0x7f == 0x0b}
-expected = {0x0000000b} if sys.argv[2] == "2" else set()
+expected = {"2": {0x0000000b}, "3": {0x0000000b, 0x0200000b}}.get(sys.argv[2], set())
 if custom != expected:
     sys.exit(f"{sys.argv[1]}: unexpected custom encodings: {custom}")
 PY
@@ -58,5 +79,5 @@ done
 cp scripts/{run_cvw_conv_tile.py,check_xqmac8_cvw.py} "$out/"
 cd "$out"
 sha256sum * > SHA256SUMS
-tar -czf ../cvw-conv-tile.tar.gz ./*
-echo "Images: $out; transfer build/cvw-conv-tile.tar.gz"
+tar -czf "../$archive" ./*
+echo "Images: $out; transfer build/$archive"

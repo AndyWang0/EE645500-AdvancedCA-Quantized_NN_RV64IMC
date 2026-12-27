@@ -1,0 +1,39 @@
+Chronologic VCS simulator copyright 1991-2022
+Contains Synopsys proprietary information.
+Compiler version T-2022.06_Full64; Runtime version T-2022.06_Full64;  Dec 23 07:46 2026
+Running 1 test
+sh: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8)
+CVW_BENCH mode=B1 cycles=0x0000000000308f7d instret=0x00000000002c8e99 outputs=1024 sample_cycles=0x0000000000000002 sample_instret=0x0000000000000002
+Cnt[ 0] = 3192349 Mcycle
+Cnt[ 1] =       0 ------
+Cnt[ 2] = 2928141 InstRet
+Cnt[ 3] =   96097 Br Count
+Cnt[ 4] =    4098 Jump Not Return
+Cnt[ 5] =    2308 Return
+Cnt[ 6] =    5009 BP Wrong
+Cnt[ 7] =    1792 BP Dir Wrong
+Cnt[ 8] =    2083 BP Target Wrong
+Cnt[ 9] =    1156 RAS Wrong
+Cnt[10] =    2137 Instr Class Wrong
+Cnt[11] =   76858 Load Stall
+Cnt[12] =     135 Store Stall
+Cnt[13] = 1194926 D Cache Access
+Cnt[14] =    9683 D Cache Miss
+Cnt[15] =   97559 D Cache Cycles
+Cnt[16] = 3012050 I Cache Access
+Cnt[17] =      64 I Cache Miss
+Cnt[18] =     656 I Cache Cycles
+Cnt[19] =       0 CSR Write
+Cnt[20] =       0 FenceI
+Cnt[21] =       0 SFenceVMA
+Cnt[22] =       0 Interrupt
+Cnt[23] =       0 Exception
+Cnt[24] =       0 Divide Cycles
+/home/m112/m112062333/cvw-conv-tile.jesFvi/conv_tile_b1 succeeded.  Brilliant!!!
+SUCCESS! All tests ran without failures.
+$finish called from file "/home/m112/m112062333/ee6455-final/cvw-x2/testbench/testbench.sv", line 380.
+$finish at simulation time             31923730
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 31923730
+CPU Time:    302.190 seconds;       Data structure size: 128.6Mb
+Wed Dec 23 07:51:27 2026

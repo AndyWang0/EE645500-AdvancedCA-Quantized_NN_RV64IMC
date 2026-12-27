@@ -12,6 +12,7 @@ cc -std=c11 -O3 -Wall -Wextra -Werror \
     -I build -I model/exported/resnet18 \
     src/benchmarks/resnet18_b0_dump_main.c \
     src/benchmarks/resnet18_b0_executor.c \
+    model/exported/resnet18/resnet18_graph.c \
     src/kernels/qgemm.c \
     -o build/resnet18_b0_host_dump
 build/resnet18_b0_host_dump "$OUT_DIR"

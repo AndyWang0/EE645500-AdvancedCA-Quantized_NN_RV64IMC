@@ -29,14 +29,14 @@ static int8_t requantize_fixed(int64_t accumulator, int32_t multiplier,
     return requantize_reference(accumulator, multiplier, shift, zero_point);
 }
 
-static int32_t round_divide(int64_t value, int64_t divisor)
+static int64_t round_divide(int64_t value, int64_t divisor)
 {
     int64_t magnitude = value < 0 ? -value : value;
     int64_t rounded = (magnitude + divisor / 2) / divisor;
-    return (int32_t)(value < 0 ? -rounded : rounded);
+    return value < 0 ? -rounded : rounded;
 }
 
-static int8_t clamp_int8_value(int32_t value)
+static int8_t clamp_int8_value(int64_t value)
 {
     if (value > 127)
         return 127;
@@ -540,13 +540,23 @@ static void add_scalar(uint32_t op, const int8_t *left, const int8_t *right,
 #undef ADD_PARAMS_CASE
     uint32_t i;
     uint8_t common_shift = left_s > right_s ? left_s : right_s;
+    // INT8 activations and zero points bound each centered value by 255.
+    // With INT32 multipliers, shifting either product up by at most 22
+    // bits keeps both the sum and its rounded magnitude within INT64.
+    unsigned left_align = common_shift - left_s;
+    unsigned right_align = common_shift - right_s;
+    if (common_shift > 62 || left_align > 22 || right_align > 22)
+        __builtin_trap();  // Unsupported export parameters.
+    int64_t left_scale = INT64_C(1) << left_align;
+    int64_t right_scale = INT64_C(1) << right_align;
+    int64_t divisor = INT64_C(1) << common_shift;
     for (i = 0; i < elements; ++i) {
         int64_t left_product = (int64_t)(left[i] - left_zp) * left_m;
         int64_t right_product = (int64_t)(right[i] - right_zp) * right_m;
-        int64_t scaled_sum = (left_product << (common_shift - left_s)) +
-                             (right_product << (common_shift - right_s));
+        int64_t scaled_sum = left_product * left_scale +
+                             right_product * right_scale;
         output[i] = clamp_int8_value(
-            round_divide(scaled_sum, 1LL << common_shift) + output_zp);
+            round_divide(scaled_sum, divisor) + output_zp);
         if (resnet18_operators[op].fused_activation == 1 &&
             output[i] < output_zp)
             output[i] = (int8_t)output_zp;

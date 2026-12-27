@@ -53,26 +53,26 @@ Source: [resnet18_summary.csv](results/tables/resnet18_summary.csv).
 
 | Mode | Dynamic instructions | MAC/instruction | Reduction vs B0 | `.text` bytes |
 |---|---:|---:|---:|---:|
-| B0 | 25,847,519,995 | 0.070184 | 0.0000% | 9,178 |
-| B1 | 8,987,379,995 | 0.201847 | 65.2292% | 11,234 |
-| X1 | 8,609,609,995 | 0.210703 | 66.6908% | 11,436 |
-| X2 | 8,504,784,995 | 0.213300 | 67.0963% | 11,526 |
+| B0 | 25,846,764,995 | 0.070186 | 0.0000% | 9,148 |
+| B1 | 8,986,624,995 | 0.201864 | 65.2311% | 11,204 |
+| X1 | 8,608,859,995 | 0.210722 | 66.6927% | 11,406 |
+| X2 | 8,504,029,995 | 0.213319 | 67.0983% | 11,496 |
 
 ### Instruction mix and utilization
 
 | Mode | Loads | Stores | Integer | Multiply | Branch/jump | `xqmac8` | `xqrequant8` |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| B0 | 3,591,784,764 | 20,214,736 | 18,132,181,433 | 1,828,001,559 | 2,275,337,503 | 0 | 0 |
-| B1 | 3,660,116,121 | 8,983,515 | 3,189,761,316 | 1,821,459,845 | 307,059,198 | 0 | 0 |
-| X1 | 2,087,534,597 | 10,884,945 | 5,965,569,152 | 10,306,949 | 308,920,240 | 226,394,112 | 0 |
-| X2 | 2,087,534,597 | 10,884,945 | 5,889,432,066 | 5,538,229 | 282,616,686 | 226,394,112 | 2,384,360 |
+| B0 | 3,591,784,764 | 20,214,736 | 18,131,427,219 | 1,828,001,559 | 2,275,336,717 | 0 | 0 |
+| B1 | 3,660,116,121 | 8,983,515 | 3,189,007,102 | 1,821,459,845 | 307,058,412 | 0 | 0 |
+| X1 | 2,087,534,597 | 10,884,945 | 5,964,818,272 | 10,306,949 | 308,921,120 | 226,394,112 | 0 |
+| X2 | 2,087,534,597 | 10,884,945 | 5,888,677,853 | 5,538,229 | 282,615,899 | 226,394,112 | 2,384,360 |
 
 | Mode | Load/store instructions per MAC | Custom instructions / total |
 |---|---:|---:|
 | B0 | 1.991099 | 0.0000% |
 | B1 | 2.022575 | 0.0000% |
-| X1 | 1.156745 | 2.6296% |
-| X2 | 1.156745 | 2.6900% |
+| X1 | 1.156745 | 2.6298% |
+| X2 | 1.156745 | 2.6902% |
 
 B0/B1 execute no custom instructions, although their ELFs contain unused
 custom GEMM functions. X1/X2 execute exactly
@@ -102,9 +102,9 @@ they do not provide individual-layer inclusive profiles.
 
 ## Incremental effects and bottlenecks
 
-B0 → B1 reduces instructions by 65.2292% through patch reuse, hoisted
+B0 → B1 reduces instructions by 65.2311% through patch reuse, hoisted
 corrections, and unrolled scalar reduction. B1 → X1 saves 377,770,000
-instructions (4.2033%); X1 → X2 saves 104,825,000 (1.2175%).
+instructions (4.2036%); X1 → X2 saves 104,825,000 (1.2177%).
 The large software gain must be distinguished from the incremental ISA gain.
 
 The principal measured overheads are:
@@ -119,7 +119,7 @@ The principal measured overheads are:
    of its instruction count, or 1.156745 per MAC. Packed arithmetic alone
    does not eliminate these instructions. This is instruction evidence,
    not a measurement of memory bandwidth or cache stalls.
-3. **Control and output processing.** X2 retains 282,616,686 branch/jump
+3. **Control and output processing.** X2 retains 282,615,899 branch/jump
    instructions. Its 2,384,360 custom requantizations save approximately
    43.96 instructions each relative to X1, but affect far fewer events than
    the packed-MAC loop. Eight first-convolution channels require wide scalar
@@ -160,19 +160,20 @@ Model runs retain histogram/disassembly pairs and per-mode manifests;
 synthetic runs retain trace/disassembly pairs and manifests. Selected results
 are staged and published only after all selected runs pass. Build-only model
 runs preserve measured artifacts. New raw files are ignored by Git and need
-a submission archive if required as evidence. Existing-binary runs and
-artifact hashes were verified; reconstruction of Spike from a fresh upstream
-checkout remains unverified.
+a submission archive if required as evidence. The
+[Spike build guide](src/isa/spike_custom_instruction.md) records the upstream
+base, the tested executable's provenance, and the registration patch.
 
 ## Performance targets and limits
 
-The evaluated coverage includes a microbenchmark, convolution and fully
-connected operators, and complete inference. The specified performance target
-is not yet demonstrated: the synthetic B0-to-X2 instruction ratio is about
-1.57, fully connected self counts are unchanged, and no cycle measurements
-are available. The approximately 3.04-fold whole-program instruction reduction
-does not establish a major-GEMM/FC target or an end-to-end cycle speedup.
-Runtime packing and data-movement counts quantify the limiting overhead.
+ISA coverage includes a microbenchmark, convolution and fully connected
+operators, and complete inference. The synthetic B0-to-X2 instruction
+ratio is about 1.57, fully connected self counts are unchanged, and the
+3.04× whole-program instruction reduction does not establish end-to-end
+speedup. The [final CV-Wally evaluation](docs/report_final.md#5-rtl-performance-and-bottlenecks)
+meets the separate ≥2× kernel-cycle target on a reference-checked
+convolution tile. The final report distinguishes the software gain,
+incremental ISA changes, and architectural cache-capacity experiment.
 
 Validation establishes agreement for the recorded deterministic fixture,
 not ImageNet accuracy or exhaustive input equivalence. Spike provides no
