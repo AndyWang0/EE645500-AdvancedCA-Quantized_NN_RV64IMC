@@ -1,5 +1,7 @@
 # Plan: integrate `xqmac8` using two operand-read cycles
 
+**Status: implemented and functionally verified on ws41.** The measurement work below is deferred: no benchmarks or synthesis were run for this revision.
+
 ## Goal and scope
 
 Keep `xqmac8 rd, rs1, rs2` unchanged: add eight signed INT8 lane products to **old `rd`**, wrap modulo 2⁶⁴, and write the result to `rd`. Keep the encoding and [combinational MAC unit](../src/rtl/xqmac8.sv). Use the two existing integer register-file read ports over two cycles on the pinned CV-Wally revision `c78e9d24a5eb6e825d63a83e1f2e94560d632db1`. The register-file RTL, storage, port interface, and write behavior must remain identical to upstream. Do not add shadow architectural state, change the firmware instruction sequence, or add a second execute stage.
@@ -81,3 +83,54 @@ Optional optimization after correctness: allow **M→D** only for a live, ready 
 - **Add targeted control cases.** Test ALU→each source with producer spacing that exercises E/M waits and W→D or normal E forwarding. Add load hit/miss, CSR read and multiply/divide→old `rd`; back-to-back MACs with shared and distinct destinations; multiple older writers to the same `rd` with different values; and the overlap/consumer cases above. Use deliberate stall injection or a testbench check to hit first read, captured-but-not-issued, and in-E holds. Force older redirects/traps while a snapshot is live, check its invalidation, and execute a fresh MAC afterward.
 - **Check invariants in VCS.** For each surviving MAC, observe exactly one accumulator capture, one D→E admission and one retirement; for a killed MAC, observe no retirement or architectural write. Assert that accumulator data stays stable while pending, logical source IDs are unaffected by read-address muxing, and F/D hold never prevents an older producer from draining. Cover `rd = x0` separately from ordinary writeback. A dependent MAC may take additional wait cycles, but a ready MAC must take exactly one first-read hold before issuing.
 - **Rebaseline measurements.** Run the unchanged tile ELF and verify the same outputs/retired instruction count. Report the new tile cycles/CPI and separate MAC read holds from existing stalls; do not add overlapping counters as if they were independent. Compare against baseline/B1 and, if useful, the old three-port design under matched simulation settings. Re-run synthesis with the new control/data path and upstream register file before making updated area or timing claims; the previous area, critical-path, and speedup results are for the earlier integration.
+
+## 6. Reproduce the implementation and run correctness checks only
+
+Build the test firmware on WSL from the project root. Point `WALLY` at the pinned upstream checkout. The tile verification bundles use separate archive names, have no `mcycle`/`minstret` instrumentation and emit `CVW_TILE_PASS` only after comparing all output bytes.
+
+```bash
+bash scripts/build_xqmac8_cvw.sh
+CVW_TILE_VERIFY_ONLY=1 bash scripts/build_cvw_conv_tile.sh build/cvw-tile-reference
+CVW_TILE_VERIFY_ONLY=1 bash scripts/build_cvw_conv_tile.sh build/cvw-tile-reference --x2
+```
+
+On ws41, extract and verify each bundle with `sha256sum -c SHA256SUMS`. In a fresh pinned checkout, install the MAC patch, `xqmac8.sv`, and the RV64IMC configuration as described in the [workstation integration guide](./xqmac8_cvw_integration.md#4-create-the-integration-checkout-ws41tcsh). Transfer the rebased requantization patch and `xqrequant8.sv` too; apply the patch after MAC and add its ALU unit to `src/ieu/`. Check that `git diff --exit-code HEAD -- src/ieu/regfile.sv` succeeds.
+
+For targeted coverage, install the bundled monitor in `testbench/`. Include it before the testbench's `wallypipelinedsoc` instance, and replace the instance's `.ExternalStall` shorthand with `.ExternalStall(ExternalStall | MacTestStall)`. This is a **testbench-only** change:
+
+```bash
+cp "$mac_dir/cvw_xqmac8_2read_check.svh" "$WALLY/testbench/"
+sed -i '/^  wallypipelinedsoc /i\  `include "cvw_xqmac8_2read_check.svh"' "$WALLY/testbench/testbench.sv"
+sed -i '/^  wallypipelinedsoc /s/\.ExternalStall,/.ExternalStall(ExternalStall | MacTestStall),/' "$WALLY/testbench/testbench.sv"
+```
+
+After installing the monitor, load VCS 2022.06 as in the workstation integration guide. In Bash, with `WALLY` exported and `sim_root` an absolute path to a fresh run directory, build the three variants without HPM printing or historical profiling probes:
+
+```bash
+mkdir -p "$sim_root"/{off,on,both}
+python3 "$WALLY/sim/vcs/run_vcs" compile rv64imc_nn none --wkdir "$sim_root/off"
+python3 "$WALLY/sim/vcs/run_vcs" compile rv64imc_nn none --wkdir "$sim_root/on" --define '+define+CVW_XQMAC8'
+python3 "$WALLY/sim/vcs/run_vcs" compile rv64imc_nn none --wkdir "$sim_root/both" --define '+define+CVW_XQMAC8+CVW_XQREQUANT8'
+```
+
+Run the checker with absolute paths to the three simulator executables:
+
+```bash
+python3 "$mac_dir/check_xqmac8_cvw.py" "$off" "$mac" --two-read
+python3 "$x2_dir/check_xqmac8_cvw.py" "$mac" "$both" --requant
+```
+
+Run `conv_tile_x1` from the untimed tile bundle on `$mac` and `conv_tile_x2` from the untimed X2 bundle on `$both` with `+TEST=none +ElfFile=<absolute path> -no_save`. Run from each extracted bundle directory to keep the ELF and sidecars together. Require exit status zero, both standard Wally success messages, and exactly one `CVW_TILE_PASS mode=X1 outputs=1024` or `CVW_TILE_PASS mode=X2 outputs=1024` line, respectively. The MAC checker also requires coverage of holds before capture, after capture, and in execute, plus an older trap squashing a captured accumulator and a successful W capture.
+
+### Verified results — 2026-12-28
+
+| Check | Result |
+|---|---|
+| Upstream register file | No diff from the pinned revision, locally and on ws41. |
+| VCS 2022.06 builds | Feature-off, MAC-only, and combined all compiled and linked. |
+| `xqmac8` instruction and GEMM checks | 1,027 vectors; seven positive checks and two intentional failure controls. |
+| Two-read control monitor | Forced stalls before capture, after capture, and in E; older trap squashed a pending accumulator; W→D accumulator capture observed. |
+| `xqrequant8` checks | 1,042 vectors; two positive checks and two intentional failure controls. |
+| Untimed X1 and X2 convolution | Both matched all 1,024 LiteRT reference bytes. Neither test ELF reads `mcycle` or `minstret`. |
+
+The workstation run is in `~/xqmac8-2read.uusEhS/`; the local verification log archive is `build/xqmac8-two-read-vcs-evidence.tar.gz`.

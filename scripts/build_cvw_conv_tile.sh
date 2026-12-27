@@ -47,6 +47,10 @@ if [[ ${2:-} == --x2 ]]; then
         grep -qx tohost "$out/$test_name.objdump.lab"
     done
 fi
+if [[ ${CVW_TILE_VERIFY_ONLY:-0} == 1 ]]; then
+    flags+=(-DCVW_TILE_VERIFY_ONLY)
+    archive="${archive%.tar.gz}-verify.tar.gz"
+fi
 for mode in "${modes[@]}"; do
     elf="$out/${names[mode]}"
     command=("$compiler" "${flags[@]}" -DRESNET18_EXECUTION_MODE="$mode"

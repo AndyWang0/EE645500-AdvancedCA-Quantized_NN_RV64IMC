@@ -1,4 +1,4 @@
-/* Build only for the CVW tile benchmark. Include the executor so the harness
+/* Include the executor so the CVW tile harness
  * can call the real internal convolution functions without changing them. */
 #include "../../src/benchmarks/resnet18_b0_executor.c"
 #include "conv_tile_fixture.h"
@@ -42,11 +42,13 @@ __asm__(".section .text.init,\"ax\"\n"
 #error Tile benchmark only supports B0, B1, X1 and X2
 #endif
 
+#ifndef CVW_TILE_VERIFY_ONLY
 static inline void snapshot(uint64_t *cycles, uint64_t *instructions)
 {
     __asm__ volatile ("csrr %0, mcycle\n\tcsrr %1, minstret"
                       : "=r" (*cycles), "=r" (*instructions) :: "memory");
 }
+#endif
 
 static void report_text(const char *p)
 {
@@ -65,18 +67,26 @@ static void report_hex(uint64_t value)
 int main(void)
 {
     int8_t output[sizeof tile_expected];
+#ifndef CVW_TILE_VERIFY_ONLY
     uint64_t c0, i0, c1, i1, empty_c0, empty_i0, empty_c1, empty_i1;
 
     /* First kernel invocation after reset; no explicit cache warm-up. */
     snapshot(&c0, &i0);
+#endif
     TILE_KERNEL(5, tile_input, g0_p_layer1_0_conv1_weight,
                 g0_native_zero_bias_op12, output, 6, 6, 64, 4, 4, 64, 3, 3, 1,
                 resnet18_op_5_input_zero_point);
+#ifndef CVW_TILE_VERIFY_ONLY
     snapshot(&c1, &i1);
+#endif
 
     for (unsigned i = 0; i < sizeof output; ++i) {
         if (output[i] != tile_expected[i]) {
+#ifdef CVW_TILE_VERIFY_ONLY
+            report_text("CVW_TILE_FAIL index=");
+#else
             report_text("CVW_BENCH_FAIL index=");
+#endif
             report_hex(i);
             report_text(" expected=");
             report_hex((uint8_t)tile_expected[i]);
@@ -86,6 +96,9 @@ int main(void)
             return 3;
         }
     }
+#ifdef CVW_TILE_VERIFY_ONLY
+    report_text("CVW_TILE_PASS mode=" TILE_MODE " outputs=1024\n");
+#else
     /* Show the back-to-back counter sampling cost separately. */
     snapshot(&empty_c0, &empty_i0);
     snapshot(&empty_c1, &empty_i1);
@@ -98,5 +111,6 @@ int main(void)
     report_text(" sample_instret=");
     report_hex(empty_i1 - empty_i0);
     report_text("\n");
+#endif
     return 1;
 }

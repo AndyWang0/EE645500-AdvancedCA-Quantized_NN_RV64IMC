@@ -45,6 +45,8 @@ def main():
     parser.add_argument("--verilator", action="store_true", help="omit VCS -no_save")
     parser.add_argument("--requant", action="store_true",
                         help="check the X2 bundle with MAC-only and MAC+requant simulators")
+    parser.add_argument("--two-read", action="store_true",
+                        help="require stall and trap coverage from the two-read VCS testbench monitor")
     parser.add_argument("--timeout", type=int, default=120, help="seconds per program")
     args = parser.parse_args()
     if args.timeout < 1:
@@ -63,6 +65,9 @@ def main():
         command = [str(tools[mode]), "+TEST=none", f"+ElfFile={elf}"]
         if not args.verilator:
             command.append("-no_save")
+        two_read_check = args.two_read and mode == "on" and name == "mac"
+        if two_read_check:
+            command.append("+XqmacTwoReadCheck")
         log = evidence / f"{mode}-{name}.log"
         with log.open("w") as stream:
             try:
@@ -70,8 +75,11 @@ def main():
                                         timeout=args.timeout, cwd=images).returncode
             except subprocess.TimeoutExpired:
                 sys.exit(f"Timeout: {log}")
-        if status or not check_log(log.read_text(errors="replace"), elf, should_pass):
+        output = log.read_text(errors="replace")
+        if status or not check_log(output, elf, should_pass):
             sys.exit(f"Unexpected result (process status {status}): {log}")
+        if two_read_check and output.count("XQMAC_2READ_CHECKS PASS:") != 1:
+            sys.exit(f"Incomplete two-read coverage: {log}")
         print(mode, name, "PASS" if should_pass else "rejected as expected", flush=True)
     positive = sum(should_pass for _, _, should_pass in cases)
     print(f"PASS: {positive} CVW checks and {len(cases) - positive} intentional failures")

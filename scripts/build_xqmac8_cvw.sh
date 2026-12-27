@@ -11,11 +11,12 @@ rev=c78e9d24a5eb6e825d63a83e1f2e94560d632db1
 mkdir -p build
 out=$(mktemp -d "$PWD/build/xqmac8-cvw.XXXXXX")
 cp patches/cvw-xqmac8.patch src/rtl/xqmac8.sv scripts/check_xqmac8_cvw.py "$out/"
+cp tests/rtl/cvw_xqmac8_2read_check.svh "$out/"
 replacement="$out/replacement"
 mkdir -p "$replacement"
 # Build full replacement files from the pinned commit, not from local edits.
 git -C "$cvw" archive "$rev" \
-    src/ieu/{controller,datapath,ieu,regfile}.sv | tar -xf - -C "$replacement"
+    src/ieu/{controller,datapath,ieu}.sv | tar -xf - -C "$replacement"
 # git apply treats paths relative to the enclosing repository when it finds
 # one. Give the staging tree its own root, then archive only its source tree.
 scratch=$(mktemp -d "$out/patch-stage.XXXXXX")
@@ -57,7 +58,8 @@ for name in mac disabled bad_funct3 bad_funct7 scalar gemm; do
     grep -qx tohost "$out/$name.objdump.lab"
 done
 cd "$out"
-files=(cvw-xqmac8.patch xqmac8.sv rv64imc_nn_config.vh check_xqmac8_cvw.py vectors.txt vectors.inc)
+files=(cvw-xqmac8.patch xqmac8.sv rv64imc_nn_config.vh check_xqmac8_cvw.py
+       cvw_xqmac8_2read_check.svh vectors.txt vectors.inc)
 for name in mac disabled bad_funct3 bad_funct7 scalar gemm; do
     files+=("$name" "$name.memfile" "$name.objdump" "$name.objdump.addr" "$name.objdump.lab")
 done

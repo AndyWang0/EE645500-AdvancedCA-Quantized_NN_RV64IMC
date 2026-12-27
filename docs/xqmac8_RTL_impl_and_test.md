@@ -169,7 +169,9 @@ The register file's existing comment “three ported” means **two reads plus
 one write**, not three reads. Its `a3` is driven by writeback `RdW`; it cannot
 be reused as the decode-stage accumulator address `InstrD[11:7]`.
 
-### 4.2 Recommended first integration: third read, E-stage MAC
+### 4.2 Historical integration: third read, E-stage MAC
+
+The current integration instead uses [two decode read cycles](./xqmac8_cvw_integration_2stage.md). The instructions below describe the older implementation used for the final report, not the current patch.
 
 This is a concrete starting design, not a claim of single-cycle timing closure:
 

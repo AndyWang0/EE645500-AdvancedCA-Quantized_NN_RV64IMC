@@ -43,29 +43,28 @@ at `~/cvw-xqmac8`, not the working smoke-test checkout at `~/cvw`.
 | Action | Source path in the extracted bundle | Path in `~/cvw-xqmac8` |
 |---|---|---|
 | Replace | `replacement/src/ieu/controller.sv` | `src/ieu/controller.sv` |
-| Replace | `replacement/src/ieu/regfile.sv` | `src/ieu/regfile.sv` |
 | Replace | `replacement/src/ieu/datapath.sv` | `src/ieu/datapath.sv` |
 | Replace | `replacement/src/ieu/ieu.sv` | `src/ieu/ieu.sv` |
 | Add | `replacement/src/ieu/xqmac8.sv` | `src/ieu/xqmac8.sv` |
 | Add | `replacement/config/rv64imc_nn/config.vh` | `config/rv64imc_nn/config.vh` |
 
 Keep the ELF files, memory images, symbol maps, and checker in the extracted
-bundle, not the CVW source tree. The patch wires a third read port and a
-combinational MAC (the xqmac8) in `E` (execution stage):
+bundle, not the CVW source tree. The current patch uses
+[two decode read cycles](./xqmac8_cvw_integration_2stage.md) and keeps the
+register file unchanged. The MAC itself is still combinational in E:
 
 | CVW file | Change and reason |
 |---|---|
-| `src/ieu/controller.sv` | Recognize the exact enabled RV64 encoding in the main decode table; leave other custom encodings illegal. Use ordinary IEU register writeback. Pipeline the MAC select with E stall/flush controls. Compare the MAC's `RdD` with the preceding producer's `RdE` in `MatchDE`, so existing load/CSR/MDU interlocks see the third source. |
-| `src/ieu/regfile.sv` | Add a read address and data for old `rd` with zero handling. Existing `a3` is the **write** address, not this new read address. The read uses the same storage in the flop- and latch-based implementations. |
-| `src/ieu/datapath.sv` | Latch old-`rd` data D→E. Forward the latest eligible older result: M's `IFResultM`, then W's `ResultW`, then the saved register value. Feed it and `ForwardedSrcAE/BE` into the MAC. Select its result **before** `IEUResultMReg` so both forwarding and writeback see it. |
-| `src/ieu/ieu.sv` | Connect the controller's MAC select and accumulator forwarding controls to the datapath. |
+| `src/ieu/controller.sv` | Decode the exact enabled RV64 instruction. Hold D while reading old `rd` and until older E/M writers have advanced. Then use normal explicit-source interlocks to issue the instruction. |
+| `src/ieu/datapath.sv` | Temporarily select old `rd` on read port A outside the register file. Save the forwarded W result or port-A value. Carry it to E, where the MAC uses the normal forwarded explicit sources. Select the result before `IEUResultMReg`. |
+| `src/ieu/ieu.sv` | Wire the accumulator read, capture, bypass, and MAC select controls between controller and datapath. |
 
 Copy the arithmetic module to CVW's `src/ieu/xqmac8.sv` as shown below.
 The pinned VCS runner discovers it under `src/`; no simulator file-list edit
 is needed. The `CVW_XQMAC8` (a flag to include the xqmac8 when compiling cvw) compile define enables decode and elaborates the
-arithmetic path only for RV64. Without it, the extra read is tied off and the
-normal result path is selected. There is no new multicycle busy signal;
-the existing pipeline stalls and flushes govern this combinational design.
+arithmetic path only for RV64. Without it, the ordinary port address and
+result path are selected. There is no new execute-stage busy signal; the
+first read uses a decode-stage hold.
 Whether the expression (execution time) fits the clock period is a separate synthesis result.
 
 ## 3. Build and transfer the bundle (WSL/Bash)
@@ -125,7 +124,6 @@ check. The check does not apply the patch. Install the full files:
 
 ```tcsh
 cp "$bundle/replacement/src/ieu/controller.sv" "$WALLY/src/ieu/controller.sv"
-cp "$bundle/replacement/src/ieu/regfile.sv" "$WALLY/src/ieu/regfile.sv"
 cp "$bundle/replacement/src/ieu/datapath.sv" "$WALLY/src/ieu/datapath.sv"
 cp "$bundle/replacement/src/ieu/ieu.sv" "$WALLY/src/ieu/ieu.sv"
 cp "$bundle/replacement/src/ieu/xqmac8.sv" "$WALLY/src/ieu/xqmac8.sv"
@@ -135,13 +133,14 @@ git apply --reverse --check "$bundle/cvw-xqmac8.patch"
 cmp "$bundle/replacement/src/ieu/xqmac8.sv" "$WALLY/src/ieu/xqmac8.sv"
 cmp "$bundle/replacement/config/rv64imc_nn/config.vh" "$WALLY/config/rv64imc_nn/config.vh"
 git status --short
-git diff -- src/ieu/controller.sv src/ieu/regfile.sv src/ieu/datapath.sv src/ieu/ieu.sv
+git diff --exit-code HEAD -- src/ieu/regfile.sv
+git diff -- src/ieu/controller.sv src/ieu/datapath.sv src/ieu/ieu.sv
 ```
 
 Do **not** apply the patch after copying. The reverse check is read-only;
 the subsequent diff shows the installed code changes.
 
-Expect four modified IEU files, a new MAC module and a new configuration.
+Expect three modified IEU files, a new MAC module and a new configuration.
 The generated configuration derives from the pinned `rv64gc` board/memory
 setup, disables F/D and other non-project compute extensions, retains IMC,
 and keeps machine CSRs, counters, and instruction fences. It is the same on
@@ -255,13 +254,19 @@ after a failed check; don't accept that as a pass.
 
 For an unexpected result, start with the printed log path. For an illegal
 instruction on the on build, inspect the compile define and ELF opcode.
-For a failed adjacent MAC, check M-over-W forwarding priority. For
-load → old-`rd`, inspect `MatchDE` and `LoadStallD`. A failed scalar case
+For a failed adjacent MAC or load → old-`rd`, inspect the E/M accumulator
+interlock and the W→D capture. For explicit source dependencies check
+normal E-stage forwarding and load-use interlocks. A failed scalar case
 points to a baseline or integration regression; fix it before measuring.
 Retain the patch/source hashes, tool versions, build commands/logs, and all
-run transcripts. The integration does not require a testbench change.
+run transcripts. Normal tests do not require a testbench change; the
+targeted stall/flush monitor is documented in the two-read guide.
 
 ## 7. Next milestone: benchmark a checked ResNet-18 convolution on ws41
+
+The performance numbers below describe the historical third-read-port
+implementation. To validate the new two-read implementation without
+benchmarking, use the untimed fixture described in the two-read guide.
 
 **Functional validation passed on ws41 (user-reported):** the checker exited
 `0` with seven passing checks and two intentional failures rejected.

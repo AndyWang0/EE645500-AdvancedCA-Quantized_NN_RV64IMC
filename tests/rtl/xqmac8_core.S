@@ -41,7 +41,7 @@ trap_handler:
     li t3, 26
     li t0, 10
     mac t0, t1, t2               // 18: ALU -> old rd
-    mac t0, t1, t2               // 26: M must win over W
+    mac t0, t1, t2               // 26: wait for the preceding MAC's result
     bne t0, t3, fail
     la s0, scratch
     li t0, 10
@@ -71,6 +71,47 @@ taken:
     mac t0, t1, t2
     li t3, 88
     bne t0, t3, fail
+
+    li t0, 3
+    li t0, 9
+    mac t0, t1, t2               // youngest of two writers to old rd
+    li t3, 17
+    bne t0, t3, fail
+    li t0, 30
+    li t5, 32
+    mul t0, t0, t5               // MDU -> old rd
+    mac t0, t1, t2
+    li t3, 968
+    bne t0, t3, fail
+    div t0, t0, t5               // busy E stage, then late MDU result
+    mac t0, t1, t2
+    li t3, 38
+    bne t0, t3, fail
+    li t4, 9
+    csrw mscratch, t4
+    csrr t0, mscratch            // CSR read -> old rd
+    mac t0, t1, t2
+    li t3, 17
+    bne t0, t3, fail
+
+    // The MAC can capture in D while the ecall is in E. The older trap
+    // then kills the pending MAC before it can issue. Skip it on mret.
+    la t5, expected_ecall
+    la t6, after_ecall
+    li s2, 1
+    .balign 64                   // keep the ecall and wrong-path MAC on one I-cache line
+    li t0, 19
+    nop                          // make old rd available in W on capture
+expected_ecall:
+    ecall
+    mac t0, t1, t2
+after_ecall:
+    bnez s2, fail
+    li t3, 19
+    bne t0, t3, fail
+    mac t0, t1, t2               // fresh accumulator snapshot after mret
+    li t3, 27
+    bne t0, t3, fail
     la s0, vectors
     li s1, 1027
 loop:
@@ -86,7 +127,18 @@ loop:
     j pass
 .balign 4
 trap_handler:
-    j fail
+    li t3, 1
+    bne s2, t3, fail
+    csrr t3, mcause
+    li t4, 11                    // ecall from machine mode
+    bne t3, t4, fail
+    csrr t3, mepc
+    bne t3, t5, fail
+    li t3, 19
+    bne t0, t3, fail
+    li s2, 0
+    csrw mepc, t6
+    mret
 #endif
 pass:
     li a0, 1
