@@ -8,6 +8,23 @@ Spike profiles complete-model execution. CV-Wally VCS checks and measures
 a convolution tile and the complete FC layer. All current RTL performance
 and PPA comparisons hold the 16 KiB instruction and data caches fixed.
 
+## Final deliverables
+
+| # | Deliverable | Location |
+|---:|---|---|
+| 1 | Bare-metal workload source | [ResNet-18 executor](src/benchmarks/resnet18_b0_executor.c), [firmware entry points](src/benchmarks/), and [integer kernels](src/kernels/) |
+| 2 | Quantized model or model-conversion scripts | [Frozen model provenance and SHA-256](model/source/resnet18/model_metadata.json), [LiteRT exporter](scripts/export_litert_model.py), and [model preparation commands](#2-verify-the-model-and-generate-the-fixtures) |
+| 3 | Spike and custom ISA implementation | [Instruction bodies and Spike integration guide](src/isa/), [registration patch](patches/spike-xq-registration.patch), and [ISA specification](DESIGN.md) |
+| 4 | CV-Wally RTL implementation | [Packed MAC patch](patches/cvw-xqmac8.patch), [requantization patch](patches/cvw-xqrequant8.patch), [hardware-loop and prefetch patch](patches/cvw-xqarch.patch), and [RTL modules](src/rtl/) |
+| 5 | Verification tests | [Host, Spike, and runner tests](tests/) and [directed RTL tests and probes](tests/rtl/) |
+| 6 | Reproducible benchmark scripts | [Experiment runbook](#reproduce-the-experiments) and [benchmark and synthesis entry points](scripts/) |
+| 7 | Performance measurements | [Synthetic GEMM](results/tables/synthetic/), [full-model Spike and fixed-cache CV-Wally kernel measurements](results/tables/fully_connected/), and [extension measurements](results/tables/architecture_extensions/) |
+| 8 | Architecture design-space analysis | [Bottleneck analysis and measured tradeoffs](EXPERIMENTS.md) and [hardware-loop and prefetch design](docs/architecture_extension_plan.md) |
+| 9 | Final presentation | Submitted separately. |
+| 10 | Conference-style report | Eight-page IEEE conference paper, submitted separately. |
+
+The presentation and paper are intentionally excluded from Git.
+
 ## Reproduction documents
 
 | Task | Documents |
@@ -19,9 +36,6 @@ and PPA comparisons hold the 16 KiB instruction and data caches fixed.
 | Reproduce hardware loops and prefetch | [Architecture extensions and test matrix](docs/architecture_extension_plan.md) |
 | Verify published numbers | [Experiment scopes and results](EXPERIMENTS.md), [public evidence index](results/evidence/cvw/README.md), [machine-readable tables](results/tables/) |
 | Read the implementation disclosure | [AI usage](AI_USAGE.md) |
-
-The conference paper and slides are separate submission artifacts. Use this
-index and the linked guides to reproduce the public repository results.
 
 ## Results
 
