@@ -4,222 +4,371 @@ Bare-metal W8A8 ResNet-18 inference with two custom RV64 instructions:
 `xqmac8` performs eight signed INT8 multiply-accumulates; `xqrequant8`
 performs fixed-point scaling, rounding, zero-point addition, and saturation.
 
-The midterm evaluation covers ISA semantics, functional verification, and
-dynamic instruction counts in modified Spike. CV-Wally RTL, cycle/CPI,
-frequency, area, and PPA measurements are outside this evaluation.
+Spike profiles complete-model execution. CV-Wally VCS checks and measures
+a convolution tile and the complete FC layer. All current RTL performance
+and PPA comparisons hold the 16 KiB instruction and data caches fixed.
 
-## Midterm deliverables
+## Reproduction documents
 
-| Component | Location |
+| Task | Documents |
 |---|---|
-| Bare-metal workload and kernels | [Executor](src/benchmarks/resnet18_b0_executor.c), [kernels](src/kernels/) |
-| Quantized model and conversion | [Model provenance](model/source/resnet18/model_metadata.json), [exporter](scripts/export_litert_model.py), [model workflow](docs/port_model.md) |
-| Custom ISA and Spike integration | [Design](DESIGN.md), [instruction bodies and integration guide](src/isa/) |
-| Verification tests | [Tests](tests/), [instruction runner](scripts/test_custom_spike.sh) |
-| Reproducible benchmarks | [ResNet-18 runner](scripts/run_resnet18_benchmarks.sh), [synthetic runner](scripts/run_synthetic_benchmarks.sh) |
-| Presentation | [Slides](https://docs.google.com/presentation/d/1YkspZg766Fy4EwkhXZw8v3ISbdjjlEsFkUXAtssOfNY/edit?usp=sharing) |
-| Methodology and measurements | [Experiments](EXPERIMENTS.md) |
-| AI assistance disclosure | [AI usage](AI_USAGE.md) |
+| Prepare and verify model data | [Porting and fixtures](docs/port_model.md), [frozen model provenance](model/source/resnet18/model_metadata.json), [model card](model/source/resnet18/README.md), [host requirements](model/source/resnet18/host_requirements.txt) |
+| Build and check custom Spike | [ISA and software contract](DESIGN.md), [Spike integration](src/isa/spike_custom_instruction.md), [synthetic GEMM and instruction tests](docs/synthetic_workflow.md) |
+| Verify the current CV-Wally RTL | [Standalone RTL tests](docs/xqmac8_RTL_impl_and_test.md), [operand capture, forwarding, and core tests](docs/xqmac8_cvw_integration_2stage.md) |
+| Reproduce CONV, FC, power, and timing | [Fixed-cache VCS and SAED32 reproduction](docs/cvw_final_reproduction.md), [offline prepacking](docs/offline_prepacking_impl.md) |
+| Reproduce hardware loops and prefetch | [Architecture extensions and test matrix](docs/architecture_extension_plan.md) |
+| Verify published numbers | [Experiment scopes and results](EXPERIMENTS.md), [public evidence index](results/evidence/cvw/README.md), [machine-readable tables](results/tables/) |
+| Read the implementation disclosure | [AI usage](AI_USAGE.md) |
 
+The conference paper and slides are separate submission artifacts. Use this
+index and the linked guides to reproduce the public repository results.
 
 ## Results
 
 The frozen graph contains 37 operators and 1,814,073,344 logical MACs.
-All four modes passed tensor-level validation for the deterministic fixture.
+B0, B1, and runtime- and offline-packed X1/X2 all matched the same 38
+LiteRT reference tensors in Spike. X1 and X2 use packed MACs for convolution
+and FC. X2 also uses custom requantization when parameters are representable.
 
-| Mode | Convolution | Dynamic instructions | `xqmac8` | `xqrequant8` | MAC/instruction | `.text` bytes |
-|---|---|---:|---:|---:|---:|---:|
-| B0 | Scalar | 25,847,519,995 | 0 | 0 | 0.070184 | 9,178 |
-| B1 | Software-optimized scalar | 8,987,379,995 | 0 | 0 | 0.201847 | 11,234 |
-| X1 | B1 traversal with packed MAC | 8,609,609,995 | 226,394,112 | 0 | 0.210703 | 11,436 |
-| X2 | X1 with custom requantization | 8,504,784,995 | 226,394,112 | 2,384,360 | 0.213300 | 11,526 |
+| Mode and weight layout | Full-model Spike instructions | Reduction vs. B0 | MAC/instruction |
+|---|---:|---:|---:|
+| B0 | 25,846,764,995 | — | 0.070186 |
+| B1 | 8,986,624,995 | 65.23% | 0.201864 |
+| X1 runtime | 8,606,044,995 | 66.70% | 0.210791 |
+| X2 runtime | 8,501,219,995 | 67.11% | 0.213390 |
+| X1 offline | 2,499,089,995 | 90.33% | 0.725894 |
+| X2 offline | 2,394,264,995 | 90.74% | 0.757674 |
 
-Source: [complete-model summary](results/tables/resnet18_summary.csv).
-Counts cover executed ELF instructions, including setup, checksum, and
-termination; reset-ROM instructions are excluded. B0/B1 execute no custom
-instructions. Incremental reductions are 65.2292% for B0 → B1, 4.2033% for
-B1 → X1, and 1.2175% for X1 → X2. Runtime weight packing limits the ISA gain.
+The [full-model table](results/tables/fully_connected/full_model.csv)
+includes instruction mix, custom counts, and code size. These are whole-ELF
+counts, excluding the reset ROM, not cycle speedups. The
+[synthetic GEMM](results/tables/synthetic/summary.csv) has a separate
+kernel scope of 4,096 logical MACs.
 
-The [synthetic GEMM](results/tables/synthetic/summary.csv) uses M=8, N=16,
-K=32 and retires 62,003 / 54,053 / 39,537 instructions in B0 / X1 / X2.
-Its half-open kernel window differs from the complete-model scope.
-These measurements establish instruction-count reductions, not cycle speedups.
-Operator contributions, bottlenecks, and target assessment are in
-[EXPERIMENTS.md](EXPERIMENTS.md).
+In VCS, prepacked X2 is **9.575× faster in cycles** than B0 on the
+[CONV tile](results/tables/fully_connected/conv_vcs.csv) and **7.135× faster**
+on the [FC layer](results/tables/fully_connected/fc_vcs.csv). Against a
+separate matched X2 control, [loops and prefetch together](results/tables/architecture_extensions/vcs.csv)
+cut cycles by **24.16%** for CONV and **25.31%** for FC. Area, timing,
+clock-adjusted speedup/area, and sampled power are reported in
+[EXPERIMENTS.md](EXPERIMENTS.md). No full-model RTL speedup was measured.
 
-## Requirements
+## Reproduce the experiments
 
-- Bash, Python 3.10 or compatible, GCC, Git, curl, and sha256sum.
-- RISC-V GCC 10.2.0 or compatible, with `riscv64-unknown-elf-objdump`
-  and `riscv64-unknown-elf-size`.
-- Host LiteRT dependencies from the pinned
-  [requirements](model/source/resnet18/host_requirements.txt).
-- An external custom Spike build implementing both instructions.
+Run the commands in Bash on Linux or WSL. The cross-build and EDA machines
+may be the same. Use Python 3.10, RISC-V GCC 10.2.0
+(`riscv64-unknown-elf-*` on `PATH`), Git, Make, a host C/C++ compiler,
+and the build dependencies of the pinned Spike revision. The RTL run uses
+VCS T-2022.06. Whole-core mapping and power use Design Compiler X-2025.06,
+`vcd2saif`, and a licensed SAED32 EDK. Icarus Verilog and Verilator are
+used for the optional simulator cross-checks.
 
-Keep Spike outside this repository. Follow the
-[integration guide](src/isa/spike_custom_instruction.md) to register the
-encodings, install the instruction bodies, and build the simulator.
-The recorded custom revision is
-`a80897fc5b7b6c491019b58145338e1678a30366`; it is local provenance, not
-an upstream checkout target. 
+Start from a checkout of this project. Keep the shell variables below
+throughout the run, and use a new results directory for each repetition.
+Use checkout and tool paths without spaces for the upstream VCS runner.
+The commands write generated results under `build/`, not over the published
+measurements.
 
-Every simulator command below requires the path to the custom executable;
-replace `/absolute/path/to/riscv-isa-sim/build/spike`. An unmodified system
-Spike cannot execute these instructions.
+### 1. Build the pinned tools
 
-| Variable | Meaning |
+From the project root:
+
+```bash
+export PROJECT="$(pwd -P)"
+export REPRO="$PROJECT/build/reproduction"
+mkdir -p "$REPRO"
+
+python3 -m venv "$PROJECT/.venv"
+source "$PROJECT/.venv/bin/activate"
+python -m pip install -r "$PROJECT/model/source/resnet18/host_requirements.txt"
+riscv64-unknown-elf-gcc --version
+
+export SPIKE_SOURCE="$REPRO/spike-src"
+git clone https://github.com/riscv-software-src/riscv-isa-sim.git "$SPIKE_SOURCE"
+git -C "$SPIKE_SOURCE" checkout -b resnet18-experiment f2207b5a7dc83a4695b019b8e95080de047a81cc
+git -C "$SPIKE_SOURCE" submodule update --init --recursive
+git -C "$SPIKE_SOURCE" apply "$PROJECT/patches/spike-xq-registration.patch"
+install -m 644 "$PROJECT"/src/isa/{xqmac8,xqrequant8}.h "$SPIKE_SOURCE/riscv/insns/"
+mkdir "$SPIKE_SOURCE/build"
+(cd "$SPIKE_SOURCE/build" && ../configure && make -j2)
+export SPIKE_BIN="$SPIKE_SOURCE/build/spike"
+test -x "$SPIKE_BIN"
+
+export WALLY="$REPRO/cvw-upstream"
+git clone https://github.com/openhwfoundation/cvw.git "$WALLY"
+git -C "$WALLY" checkout --detach c78e9d24a5eb6e825d63a83e1f2e94560d632db1
+```
+
+Install Spike's Boost and device-tree dependencies before configuring.
+A locally patched Spike checkout may have a different Git hash from the
+recorded custom commit. The upstream pin, supplied registration patch and
+instruction bodies are the reproducible inputs. Keep `WALLY` unpatched;
+the EDA runner will prepare independent copies.
+
+### 2. Verify the model and generate the fixtures
+
+Download only the frozen model binary. The model card and known SHA-256
+are already in Git. If a download fails the digest check, do not substitute
+another model.
+
+```bash
+cd "$PROJECT"
+export MODEL="$PROJECT/model/source/resnet18/resnet18_int8_channelwise.tflite"
+export REF="$REPRO/litert-reference"
+model_sha=8fea1acb62829e120b4953b6fbf0f842e0032909254f51c2d989703b66534683
+if [[ ! -f "$MODEL" ]]; then
+    curl --fail --location --retry 3 \
+        https://huggingface.co/litert-community/resnet18/resolve/main/resnet18_int8_channelwise.tflite \
+        -o "$MODEL.download"
+    printf '%s  %s\n' "$model_sha" "$MODEL.download" | sha256sum -c - &&
+        mv "$MODEL.download" "$MODEL"
+fi
+printf '%s  %s\n' "$model_sha" "$MODEL" | sha256sum -c -
+python scripts/validate_litert_model.py --model "$MODEL" --out-dir "$REF" --seed 20261104
+python scripts/export_litert_model.py --model "$MODEL" \
+    --out-dir "$PROJECT/model/exported/resnet18" --prepack-weights
+```
+
+The checked-in input and reference hashes under
+`model/test_vectors/resnet18/` are used by the full-model firmware.
+The separately generated `$REF` includes the intermediate bytes needed for
+the op-5 convolution tile and op-36 FC layer. Generate it on the cross-build
+machine; the resulting firmware bundles contain their own reference data.
+
+### 3. Run the ISA tests and Spike experiments
+
+The unit tests, small GEMM, and model validation are independent checks.
+Set the bounded simulator timeout explicitly if the default is insufficient;
+do not accept an instruction-capped execution as completed inference.
+
+```bash
+cd "$PROJECT"
+python -m unittest discover -s tests
+mkdir -p "$REPRO/host"
+gcc -std=c11 -O3 tests/test_qgemm.c src/kernels/qgemm.c -o "$REPRO/host/test_qgemm"
+"$REPRO/host/test_qgemm"
+
+python scripts/export_synthetic_model.py
+bash scripts/test_custom_spike.sh --output-root "$REPRO/synthetic"
+bash scripts/test_synthetic_qgemm.sh --output-root "$REPRO/synthetic"
+bash scripts/run_synthetic_benchmarks.sh --output-root "$REPRO/synthetic"
+
+(
+    set -e
+    export RESNET18_BUILD_DIR="$REPRO/spike-runtime/firmware"
+    export RESNET18_RESULTS_DIR="$REPRO/spike-runtime"
+    export RESNET18_PREPACK_WEIGHTS=0 SPIKE_INSTRUCTIONS=0
+    for mode in b0 b1 x1 x2; do
+        bash scripts/validate_resnet18_b0_spike.sh "$mode"
+    done
+    bash scripts/run_resnet18_benchmarks_selective.sh b0 b1 x1 x2
+)
+(
+    set -e
+    export RESNET18_BUILD_DIR="$REPRO/spike-offline/firmware"
+    export RESNET18_RESULTS_DIR="$REPRO/spike-offline"
+    export RESNET18_PREPACK_WEIGHTS=1 SPIKE_INSTRUCTIONS=0
+    for mode in x1 x2; do
+        bash scripts/validate_resnet18_b0_spike.sh "$mode"
+    done
+    bash scripts/run_resnet18_benchmarks_selective.sh x1 x2
+)
+```
+
+Require all 38 tensors for each full-model check and all 128 outputs for
+synthetic GEMM. Compare the generated full-model summaries under each run's
+`tables/` with the [recorded Spike data](results/tables/fully_connected/full_model.csv).
+Offline results do not include B0, so compare them against runtime B0 only
+when reporting baseline-relative totals. Compare matched layouts to isolate
+the ISA change, and record Spike instruction counts separately from RTL
+cycles. For the standalone CONV and FC Spike histograms, first build the firmware in Step 4, then run:
+
+```bash
+(
+    set -e
+    for workload in conv fc; do
+        layouts=(runtime prepacked)
+        source_dir=activity
+        if [[ $workload == conv ]]; then
+            layouts+=(runtime-aligned prepacked-aligned)
+            source_dir=cycles
+        fi
+        for layout in "${layouts[@]}"; do
+            for mode in b0 b1 x1 x2; do
+                if [[ $layout != runtime && $mode == b[01] ]]; then continue; fi
+                bundle=$layout
+                if [[ $mode == x2 ]]; then bundle+=-x2; fi
+            elf="$REPRO/cvw-inputs/$source_dir/$workload/$bundle/conv_tile_$mode"
+                stem="$REPRO/spike-kernels/$workload/$layout-$mode"
+                mkdir -p "$(dirname "$stem")"
+                status=0
+                timeout 300 "$SPIKE_BIN" --isa=RV64IMC -g "$elf" >"$stem.stdout" 2>"$stem.histogram" || status=$?
+                printf '%s\n' "$status" >"$stem.status"
+                python scripts/analyze_cvw_tile_histogram.py "$stem.histogram" \
+                    "$elf.objdump" "$stem.status" >"$stem.json"
+            done
+        done
+    done
+)
+```
+
+The FC histograms use the marker-enabled ELFs from the final power study;
+using the unmarked FC build changes code placement and split-line counts.
+The ELF returns success only after the embedded reference comparison. The
+analyzer requires that exit status and matches the PCs against that ELF's
+disassembly. Compare its JSON counts and split-line retirements with the
+[CONV prepacking](results/tables/prepacking/tile_spike.csv) and
+[FC histogram](results/tables/fully_connected/fc_spike.csv) tables.
+
+### 4. Build the checked CV-Wally firmware matrix
+
+On the cross-build machine, with `WALLY` and `REF` from Steps 1–2:
+
+```bash
+cd "$PROJECT"
+bash scripts/prepare_cvw_reproduction.sh "$REF" "$REPRO/cvw-inputs"
+```
+
+The builder emits and verifies manifest-protected bundles for:
+
+| Directory under `cvw-inputs/` | Contents |
 |---|---|
-| `SPIKE_BIN` | Custom executable; used by all Spike runners |
-| `SPIKE_DIR` | Synthetic-runner fallback checkout containing `build/spike`, used only if `SPIKE_BIN` is unset |
-| `SPIKE_SOURCE` | External source checkout for model-freeze provenance |
+| `verify/` | MAC/GEMM, requantization, convolution reference checks and directed loop programs |
+| `cycles/{conv,fc}/` | Runtime and offline X1/X2, scalar controls, and the CONV alignment controls |
+| `activity/{conv,fc}/` | Marker-enabled versions of the kernel fixtures |
+| `arch/{conv,fc}/` | Matched control and loop X2 firmware for the four hardware configurations |
+| `arch-activity/{conv,fc}/` | Marker-enabled architecture firmware for sampled power |
 
-All commands run from the repository root. Target programs use static storage
-and HTIF (Host-Target Interface) termination without an operating system or `pk`.
+For a separate EDA machine, transfer only the bundles and use a checkout
+of this project at the same revision there. For example, after setting
+`EDA_HOST` to your authorized SSH destination:
 
-## 1. Prepare the model
+```bash
+tar -czf "$REPRO/cvw-inputs.tar.gz" -C "$REPRO" cvw-inputs
+scp "$REPRO/cvw-inputs.tar.gz" "$EDA_HOST:~/"
+```
 
-Create the host environment:
+On that machine, from the corresponding project checkout, set
+`PROJECT` and `REPRO` as in Step 1, clone only the pinned CV-Wally
+checkout into `$REPRO/cvw-upstream`, and extract the archive with
+`tar -xzf "$HOME/cvw-inputs.tar.gz" -C "$REPRO"`. Skip the transfer on a
+single machine. The EDA host does not need the TFLite binary, Python ML
+packages, or the cross compiler for these prebuilt fixtures.
 
-~~~sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r model/source/resnet18/host_requirements.txt
-~~~
+### 5. Verify the RTL and collect cycles
 
-Acquire the frozen model and its upstream model card:
+Load your site's licensed VCS environment on the EDA host and check its
+version. Run each phase with the same input and run directories:
 
-~~~sh
-# Specify the custom Spike executable and source checkout.
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" \
-SPIKE_SOURCE="/absolute/path/to/riscv-isa-sim" ./scripts/freeze_resnet18.sh
-~~~
+```bash
+cd "$PROJECT"
+command -v vcs
+bash scripts/reproduce_cvw.sh verify "$REPRO/cvw-inputs" "$REPRO/cvw-run"
+bash scripts/reproduce_cvw.sh cycles "$REPRO/cvw-inputs" "$REPRO/cvw-run"
+```
 
-The selected model is `litert-community/resnet18/resnet18_int8_channelwise.tflite`,
-with SHA-256:
+The verification phase checks feature-disabled traps, dependencies and
+accumulator stalls, the requantizer vectors, untimed CONV, and loop setup
+and cancellation. The cycle phase does not install the stall-injection
+monitor. It checks the 1,024-output op-5 CONV tile and the 1,000-output
+op-36 FC layer before recording firmware cycle and retirement deltas.
+Hardware performance-monitoring events span the whole test, not the
+kernel interval. Current workload and cache boundaries are fixed at
+16 KiB per cache, four ways, and 64-byte lines.
 
-~~~text
-8fea1acb62829e120b4953b6fbf0f842e0032909254f51c2d989703b66534683
-~~~
+Compare `cvw-run/cycles/{conv,fc}/cvw_tile.csv` with the fixed-cache parts
+of the [prepacking study](results/tables/prepacking/) and
+`cvw-run/cycles/architecture/architecture.csv` with the
+[recorded architecture matrix](results/tables/architecture_extensions/vcs.csv).
+The final base ISA cycle comparison uses the SRAM-backed images in Step 6.
 
-The freeze script verifies both downloads and records provenance in
-[model_metadata.json](model/source/resnet18/model_metadata.json).
-The large model and generated ResNet headers are ignored by Git.
+Optional cross-checks, run on a machine with the corresponding simulator
+installed:
 
-Inspect, generate the host reference, and export static C data:
+```bash
+python scripts/run_xqmac8_rtl_tests.py --sim iverilog
+iverilog -g2012 -s tb_xqstream -o "$REPRO/xqstream.vvp" src/rtl/xqstream.sv tests/rtl/tb_xqstream.sv
+vvp "$REPRO/xqstream.vvp"
 
-~~~sh
-PYTHONPATH="$PWD" .venv/bin/python scripts/inspect_litert_model.py \
-    --model model/source/resnet18/resnet18_int8_channelwise.tflite \
-    --json model/source/resnet18/graph_report.json \
-    --summary model/source/resnet18/graph_summary.txt
+# The recorded architecture cross-check used Verilator 5.053 revision 60f166e.
+bash scripts/reproduce_cvw.sh verilator "$REPRO/cvw-inputs" "$REPRO/cvw-run"
+```
 
-PYTHONPATH="$PWD" .venv/bin/python scripts/validate_litert_model.py \
-    --model model/source/resnet18/resnet18_int8_channelwise.tflite \
-    --out-dir model/test_vectors/resnet18 \
-    --debug-dir model/test_vectors/host_validation/intermediate
+The Verilator matrix uses the same firmware and feature controls. It is
+not a substitute for VCS activity or Design Compiler timing reports.
 
-PYTHONPATH="$PWD" .venv/bin/python scripts/export_litert_model.py \
-    --model model/source/resnet18/resnet18_int8_channelwise.tflite \
-    --out-dir model/exported/resnet18 \
-    --test-dir model/test_vectors/resnet18
-~~~
+### 6. Map the cores, check timing, and measure sampled power
 
-The deterministic input seed is `20261104`. The
-[model workflow](docs/port_model.md) describes layouts, quantization, generated
-artifacts, and numerical limitations.
+On the EDA host, set `SAED32` to the root of your licensed EDK and load
+Design Compiler X-2025.06, VCS, and `vcd2saif`. The runner uses the
+SAED32 RVT typical libraries at 1.05 V and 25 °C. If your SRAM
+behavioral Verilog is installed at a different location, set
+`SAED32_SRAM_MODEL` to its absolute filename. If needed, set
+`VCD2SAIF` to the absolute converter path.
 
-## 2. Verify correctness
+```bash
+export SAED32=/path/to/your/SAED32_EDK
+command -v dc_shell-xg-t
+command -v "${VCD2SAIF:-vcd2saif}"
 
-Host kernel and runner regressions:
+bash scripts/reproduce_cvw.sh map "$REPRO/cvw-inputs" "$REPRO/cvw-run"
+bash scripts/reproduce_cvw.sh power "$REPRO/cvw-inputs" "$REPRO/cvw-run"
+```
 
-~~~sh
-mkdir -p build
-gcc -std=c11 -Wall -Wextra -Werror -O3 \
-    tests/test_qgemm.c src/kernels/qgemm.c -o build/test_qgemm
-./build/test_qgemm
-python3 -m unittest discover -s tests -p 'test_*.py' -v
-~~~
+The mapping phase runs the three base ISA designs and four matched
+architecture versions sequentially in separate directories. Each full
+mapping can take well over an hour. It uses a 5 ns synthesis target,
+low mapping effort, and matched SRAM adapters. The subsequent setup/hold
+sweep is pre-layout STA, not signoff Fmax. Check the linked SRAM reports
+for 512 64×8 data macros and 16 64×32 tag macros. The flow keeps the
+5 ns constraint, fastest tested passing frequency, and unresolved
+design-rule violations distinct.
 
-Expected host result:
-`qgemm scalar/custom comparison passed (128 outputs)`.
-The Python regression suite contains 19 tests.
+The power phase uses SRAM functional models and a 16 ns testbench clock.
+It records 8,192 cycles after a 4,096-cycle warm-up, checks the actual
+fixture output, and annotates each SAIF onto the matching mapped core.
+Outputs are:
 
-Instruction and synthetic GEMM tests:
+| Generated location | Evidence to compare |
+|---|---|
+| `cvw-run/map/<variant>/` | Area, synthesis QoR, SRAM references, checkpoint, and `sta/` setup and hold reports |
+| `cvw-run/power/{conv,fc}/cvw_tile.csv` | Final matched base-ISA kernel cycles, retirement, CPI, and output counts |
+| `cvw-run/power/{arch-conv,arch-fc}/cvw_tile.csv` | Checked SRAM-backed activity runs for the extension matrix |
+| `cvw-run/power/reports/<workload>/<case>/` | Activity and SRAM annotation coverage plus `power.rpt` |
 
-~~~sh
-python3 scripts/export_synthetic_model.py
-# Specify the custom Spike executable in each invocation.
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/test_custom_spike.sh
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/test_synthetic_qgemm.sh
-~~~
+Use the [base ISA synthesis, timing and power tables](results/tables/fully_connected/)
+and the [extension synthesis, timing and power tables](results/tables/architecture_extensions/).
+For speedup per area, divide the cycle speedup by the ratio of mapped
+whole-core cell areas. For a clock-adjusted estimate also multiply by
+the baseline period divided by the variant period. Power estimates apply
+to the sampled interval and exclude off-core memory; do not infer
+whole-inference energy from them.
 
-Expected custom counts are 67 MAC / 73 requant operations for the instruction
-test, 512 / 0 for synthetic X1, and 512 / 128 for synthetic X2.
-See the [synthetic workflow](docs/synthetic_workflow.md) for completion checks.
+### 7. Optional: reproduce the bounded full-model VCS trial
 
-Full-model validation:
+Only Spike completed full-model inference in the published evaluation.
+The bounded VCS run is not required to reproduce the kernel results.
+If you elect to repeat it, build the X2 firmware on the cross-build host:
 
-~~~sh
-# Specify the custom Spike executable for each mode.
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/validate_resnet18_b0_spike.sh b0
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/validate_resnet18_b0_spike.sh b1
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/validate_resnet18_b0_spike.sh x1
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/validate_resnet18_b0_spike.sh x2
-~~~
+```bash
+cd "$PROJECT"
+bash scripts/build_cvw_resnet18.sh x2
+mkdir "$REPRO/cvw-inputs/full-model"
+tar -xzf build/cvw-model-x2.tar.gz -C "$REPRO/cvw-inputs/full-model"
+(cd "$REPRO/cvw-inputs/full-model" && sha256sum -c SHA256SUMS)
+```
 
-Each mode should report `Spike <MODE> validation passed`. Validation compares
-available nonconstant tensors and reports the first tensor mismatch, element
-index, and expected/actual bytes. Keep `SPIKE_INSTRUCTIONS=0` for complete
-validation; instruction-budget exhaustion is not proof of completion.
+If using a separate EDA machine, transfer this extracted directory into
+its existing `cvw-inputs/`. Then run on the licensed VCS host:
 
-## 3. Build and benchmark
+```bash
+bash scripts/reproduce_cvw.sh full-model "$REPRO/cvw-inputs" "$REPRO/cvw-run"
+cat "$REPRO/cvw-run/full-model/trial.csv"
+```
 
-Build-only commands do not invoke Spike:
-
-~~~sh
-./scripts/build_resnet18_b0.sh b0
-./scripts/build_resnet18_b0.sh b1
-./scripts/build_resnet18_b0.sh x1
-./scripts/build_resnet18_b0.sh x2
-~~~
-
-The target flags include `-march=rv64imc -mabi=lp64 -O3 -ffreestanding`,
-`-nostdlib`, and `-nostartfiles`. The mode selector
-`RESNET18_EXECUTION_MODE=0/1/2/3` corresponds to B0/B1/X1/X2.
-
-Run complete-model or selected-mode measurements:
-
-~~~sh
-# Specify the custom Spike executable.
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/run_resnet18_benchmarks.sh
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/run_resnet18_benchmarks_selective.sh b1 x1 x2
-~~~
-
-The runner uses PC histograms (`-g`), not full instruction traces. It stages
-all selected modes, checks completion, coverage, and mode isolation, and
-publishes:
-
-~~~text
-results/raw/resnet18_<mode>.{histogram,disassembly.txt,run.json}
-results/tables/resnet18_<mode>.csv
-results/tables/resnet18_summary.csv
-~~~
-
-Summaries contain only selected modes; B0 comparison is `N/A` if B0 is
-unselected. `SKIP_SPIKE=1` produces only `.build_only.*` reports and leaves
-measured artifacts unchanged. Correctness validation is a separate gate.
-
-For the small synthetic benchmark:
-
-~~~sh
-# Specify the custom Spike executable.
-SPIKE_BIN="/absolute/path/to/riscv-isa-sim/build/spike" ./scripts/run_synthetic_benchmarks.sh
-~~~
-
-Outputs are isolated under [results/tables/synthetic/](results/tables/synthetic/)
-and [results/raw/synthetic/](results/raw/synthetic/). Source and binary
-fixtures reside in model-specific `synthetic/` directories.
-Compatibility entry points and output locations are documented in the
-[synthetic workflow](docs/synthetic_workflow.md).
-
-New raw artifacts are ignored by Git. Required evidence must be included in
-the submission or distributed through an accessible archive.
+The runner starts only X2 and enforces the three-hour host-time limit.
+The original experiment did not start another variant after X2 failed
+to complete by the two-hour checkpoint. Only an explicit completion
+and all 38 tensor checks qualify as a full inference result. A timeout
+records progress but no completed cycles, CPI, or inference speedup. See
+the [recorded outcome](results/tables/full_model_vcs/x2_trial.csv).

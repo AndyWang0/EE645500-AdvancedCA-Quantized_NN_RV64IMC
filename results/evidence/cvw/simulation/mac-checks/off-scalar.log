@@ -1,0 +1,12 @@
+Chronologic VCS simulator copyright 1991-2022
+Contains Synopsys proprietary information.
+Compiler version T-2022.06_Full64; Runtime version T-2022.06_Full64;  Dec 23 01:10 2026
+Running 1 test
+/home/m112/m112062333/xqmac8-cvw.w9kaU7/scalar succeeded.  Brilliant!!!
+SUCCESS! All tests ran without failures.
+$finish called from file "/home/m112/m112062333/cvw-xqmac8/testbench/testbench.sv", line 380.
+$finish at simulation time               722820
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 722820
+CPU Time:      7.700 seconds;       Data structure size: 128.6Mb
+Wed Dec 23 01:10:46 2026

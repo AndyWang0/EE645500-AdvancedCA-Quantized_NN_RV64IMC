@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SPIKE_BIN="${SPIKE_BIN:-/home/andy/src/riscv-isa-sim/build/spike}"
+SPIKE_BIN="${SPIKE_BIN:-${SPIKE_SOURCE:-$HOME/src/riscv-isa-sim}/build/spike}"
 SPIKE_TIMEOUT="${SPIKE_TIMEOUT:-3600}"
 SKIP_SPIKE="${SKIP_SPIKE:-0}"
 
@@ -41,7 +41,6 @@ for mode in "${MODES_ARRAY[@]}"; do
 done
 
 cd "$ROOT_DIR"
-export PATH="${HOME}/riscv/bin:${PATH}"
 if [[ "$SKIP_SPIKE" == 0 ]]; then
     if ! SPIKE_BIN="$(command -v "$SPIKE_BIN")" || [[ ! -x "$SPIKE_BIN" ]]; then
         echo "Specify SPIKE_BIN as the path to your executable custom Spike build" >&2
@@ -49,8 +48,10 @@ if [[ "$SKIP_SPIKE" == 0 ]]; then
     fi
     command -v timeout >/dev/null
 fi
-mkdir -p build results/raw results/tables
-run_dir="$(mktemp -d "$ROOT_DIR/build/resnet18_benchmark.XXXXXX")"
+build_dir=${RESNET18_BUILD_DIR:-build}
+results_dir=${RESNET18_RESULTS_DIR:-results}
+mkdir -p "$build_dir" "$results_dir/raw" "$results_dir/tables"
+run_dir="$(mktemp -d "$build_dir/resnet18_benchmark.XXXXXX")"
 trap 'status=$?; if ((status != 0)); then echo "Run failed; unpublished artifacts: $run_dir" >&2; fi' EXIT
 echo "Modes: ${MODES_ARRAY[*]}; SKIP_SPIKE=$SKIP_SPIKE"
 
@@ -58,7 +59,7 @@ echo "Modes: ${MODES_ARRAY[*]}; SKIP_SPIKE=$SKIP_SPIKE"
 # or publish a new summary if any selected mode fails.
 for mode in "${MODES_ARRAY[@]}"; do
     prefix="$run_dir/resnet18_${mode}"
-    elf="$ROOT_DIR/build/resnet18_${mode}.elf"
+    elf="$build_dir/resnet18_${mode}.elf"
     ./scripts/build_resnet18_b0.sh "$mode" >"$prefix.build.txt"
     elf_hash="$(sha256sum "$elf")"
     riscv64-unknown-elf-size -A "$elf" >"$prefix.size.txt"
@@ -91,6 +92,7 @@ for mode in "${MODES_ARRAY[@]}"; do
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -119,6 +121,8 @@ manifest = {
     "analyzer_sha256": sha256("scripts/analyze_histogram.py"),
     "graph_sha256": sha256("model/source/resnet18/graph_report.json"),
 }
+if mode in {"x1", "x2"} and os.environ.get("RESNET18_PREPACK_WEIGHTS") == "1":
+    manifest["packed_weights_sha256"] = sha256("model/exported/resnet18/resnet18_packed_weights.h")
 Path(prefix + ".run.json").write_text(json.dumps(manifest, indent=2) + "\n")
 PY
 done
@@ -134,19 +138,19 @@ for mode in "${MODES_ARRAY[@]}"; do
     if [[ "$SKIP_SPIKE" == 1 ]]; then
         # Keep existing measured artifact pairs and CSVs untouched.
         for suffix in build.txt size.txt disassembly.txt; do
-            mv "$prefix.$suffix" "results/raw/resnet18_${mode}.build_only.$suffix"
+            mv "$prefix.$suffix" "$results_dir/raw/resnet18_${mode}.build_only.$suffix"
         done
     else
         for suffix in build.txt size.txt disassembly.txt stdout histogram run.json; do
-            mv "$prefix.$suffix" "results/raw/resnet18_${mode}.$suffix"
+            mv "$prefix.$suffix" "$results_dir/raw/resnet18_${mode}.$suffix"
         done
-        mv "$prefix.csv" "results/tables/resnet18_${mode}.csv"
+        mv "$prefix.csv" "$results_dir/tables/resnet18_${mode}.csv"
     fi
 done
 if [[ "$SKIP_SPIKE" == 0 ]]; then
     # All rows come from this invocation, never from unselected old CSVs.
-    mv "$run_dir/resnet18_summary.csv" results/tables/resnet18_summary.csv
-    echo "Summary: results/tables/resnet18_summary.csv (selected modes only)"
+    mv "$run_dir/resnet18_summary.csv" "$results_dir/tables/resnet18_summary.csv"
+    echo "Summary: $results_dir/tables/resnet18_summary.csv (selected modes only)"
 else
     echo "Build-only outputs: results/raw/resnet18_<mode>.build_only.*"
     echo "Measured histograms, disassemblies, and CSVs were not changed."

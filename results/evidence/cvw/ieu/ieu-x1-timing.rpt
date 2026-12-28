@@ -1,0 +1,692 @@
+ 
+****************************************
+Report : timing
+        -path full
+        -delay max
+        -max_paths 5
+Design : ieuwrapper
+Version: X-2025.06
+Date   : Wed Dec 23 08:10:39 2026
+****************************************
+
+ # A fanout number of 1000 was used for high fanout net computations.
+
+Operating Conditions: tt1p05v25c   Library: saed32rvt_tt1p05v25c
+Wire Load Model Mode: enclosed
+
+  Startpoint: dut/c/RdMReg/q_reg[4]
+              (rising edge-triggered flip-flop clocked by core_clk)
+  Endpoint: dut/dp/IEUResultMReg/q_reg[63]
+            (rising edge-triggered flip-flop clocked by core_clk)
+  Path Group: core_clk
+  Path Type: max
+
+  Des/Clust/Port     Wire Load Model       Library
+  ------------------------------------------------
+  ieuwrapper         70000                 saed32rvt_tt1p05v25c
+  controller__171949 8000                  saed32rvt_tt1p05v25c
+  ieu__171949        70000                 saed32rvt_tt1p05v25c
+  mux3_WIDTH64_3     8000                  saed32rvt_tt1p05v25c
+  datapath__171949   70000                 saed32rvt_tt1p05v25c
+  xqmac8             8000                  saed32rvt_tt1p05v25c
+  flopenrc_WIDTH64_2 8000                  saed32rvt_tt1p05v25c
+
+  Point                                                Incr       Path
+  -----------------------------------------------------------------------
+  clock core_clk (rise edge)                           0.00       0.00
+  clock network delay (ideal)                          0.00       0.00
+  dut/c/RdMReg/q_reg[4]/CLK (DFFX1_RVT)                0.00 #     0.00 r
+  dut/c/RdMReg/q_reg[4]/Q (DFFX1_RVT)                  0.09       0.09 f
+  dut/c/RdMReg/q[4] (flopenrc_WIDTH5_2)                0.00       0.09 f
+  dut/c/U145/Y (INVX0_RVT)                             0.04       0.13 r
+  dut/c/U30/Y (AOI22X1_RVT)                            0.06       0.19 f
+  dut/c/U31/Y (OA221X1_RVT)                            0.05       0.24 f
+  dut/c/U18/Y (NAND3X0_RVT)                            0.04       0.28 r
+  dut/c/U37/Y (NOR2X0_RVT)                             0.06       0.34 f
+  dut/c/ForwardAE[1] (controller__171949)              0.00       0.34 f
+  dut/dp/ForwardAE[1] (datapath__171949)               0.00       0.34 f
+  dut/dp/faemux/s[1] (mux3_WIDTH64_3)                  0.00       0.34 f
+  dut/dp/faemux/U28/Y (NBUFFX2_RVT)                    0.15       0.49 f
+  dut/dp/faemux/U29/Y (NOR2X2_RVT)                     0.07       0.56 r
+  dut/dp/faemux/U30/Y (NBUFFX2_RVT)                    0.06       0.62 r
+  dut/dp/faemux/U14/Y (AO222X2_RVT)                    0.10       0.72 r
+  dut/dp/faemux/y[16] (mux3_WIDTH64_3)                 0.00       0.72 r
+  dut/dp/mac.unit/a[16] (xqmac8)                       0.00       0.72 r
+  dut/dp/mac.unit/U1026/Y (AND2X1_RVT)                 0.27       1.00 r
+  dut/dp/mac.unit/intadd_5/U11/CO (FADDX1_RVT)         0.11       1.11 r
+  dut/dp/mac.unit/U147/Y (XOR3X2_RVT)                  0.12       1.23 f
+  dut/dp/mac.unit/intadd_27/U4/CO (FADDX1_RVT)         0.10       1.33 f
+  dut/dp/mac.unit/U154/Y (NAND2X0_RVT)                 0.04       1.37 r
+  dut/dp/mac.unit/U156/Y (NAND3X0_RVT)                 0.05       1.42 f
+  dut/dp/mac.unit/intadd_27/U2/CO (FADDX1_RVT)         0.09       1.51 f
+  dut/dp/mac.unit/U113/Y (XOR3X2_RVT)                  0.12       1.63 f
+  dut/dp/mac.unit/intadd_19/U3/CO (FADDX1_RVT)         0.09       1.72 f
+  dut/dp/mac.unit/intadd_19/U2/CO (FADDX1_RVT)         0.08       1.80 f
+  dut/dp/mac.unit/intadd_10/U2/S (FADDX1_RVT)          0.13       1.93 r
+  dut/dp/mac.unit/intadd_1/U56/CO (FADDX1_RVT)         0.10       2.03 r
+  dut/dp/mac.unit/intadd_1/U55/CO (FADDX1_RVT)         0.09       2.12 r
+  dut/dp/mac.unit/intadd_1/U54/CO (FADDX1_RVT)         0.09       2.20 r
+  dut/dp/mac.unit/intadd_1/U53/CO (FADDX1_RVT)         0.09       2.29 r
+  dut/dp/mac.unit/intadd_1/U52/CO (FADDX1_RVT)         0.09       2.38 r
+  dut/dp/mac.unit/intadd_1/U51/CO (FADDX1_RVT)         0.09       2.47 r
+  dut/dp/mac.unit/intadd_1/U50/CO (FADDX1_RVT)         0.09       2.56 r
+  dut/dp/mac.unit/U243/Y (NAND2X0_RVT)                 0.03       2.59 f
+  dut/dp/mac.unit/U199/Y (NAND3X0_RVT)                 0.04       2.63 r
+  dut/dp/mac.unit/U428/Y (NAND2X0_RVT)                 0.03       2.67 f
+  dut/dp/mac.unit/U173/Y (NAND3X0_RVT)                 0.04       2.71 r
+  dut/dp/mac.unit/intadd_1/U47/CO (FADDX1_RVT)         0.09       2.80 r
+  dut/dp/mac.unit/U247/Y (NAND2X0_RVT)                 0.03       2.83 f
+  dut/dp/mac.unit/U160/Y (NAND3X0_RVT)                 0.04       2.87 r
+  dut/dp/mac.unit/U432/Y (NAND2X0_RVT)                 0.03       2.91 f
+  dut/dp/mac.unit/U200/Y (NAND3X0_RVT)                 0.04       2.95 r
+  dut/dp/mac.unit/intadd_1/U44/CO (FADDX1_RVT)         0.09       3.04 r
+  dut/dp/mac.unit/intadd_1/U43/CO (FADDX1_RVT)         0.09       3.13 r
+  dut/dp/mac.unit/intadd_1/U42/CO (FADDX1_RVT)         0.09       3.21 r
+  dut/dp/mac.unit/intadd_1/U41/CO (FADDX1_RVT)         0.09       3.30 r
+  dut/dp/mac.unit/intadd_1/U40/CO (FADDX1_RVT)         0.09       3.39 r
+  dut/dp/mac.unit/intadd_1/U39/CO (FADDX1_RVT)         0.09       3.48 r
+  dut/dp/mac.unit/intadd_1/U38/CO (FADDX1_RVT)         0.09       3.56 r
+  dut/dp/mac.unit/intadd_1/U37/CO (FADDX1_RVT)         0.09       3.65 r
+  dut/dp/mac.unit/intadd_1/U36/CO (FADDX1_RVT)         0.09       3.74 r
+  dut/dp/mac.unit/U39/Y (NAND2X0_RVT)                  0.03       3.78 f
+  dut/dp/mac.unit/U42/Y (NAND3X0_RVT)                  0.04       3.82 r
+  dut/dp/mac.unit/intadd_1/U34/CO (FADDX1_RVT)         0.09       3.91 r
+  dut/dp/mac.unit/intadd_1/U33/CO (FADDX1_RVT)         0.09       4.00 r
+  dut/dp/mac.unit/intadd_1/U32/CO (FADDX1_RVT)         0.09       4.08 r
+  dut/dp/mac.unit/U260/Y (NAND2X0_RVT)                 0.03       4.12 f
+  dut/dp/mac.unit/U202/Y (NAND3X0_RVT)                 0.04       4.16 r
+  dut/dp/mac.unit/U410/Y (NAND2X0_RVT)                 0.03       4.20 f
+  dut/dp/mac.unit/U172/Y (NAND3X0_RVT)                 0.04       4.24 r
+  dut/dp/mac.unit/intadd_1/U29/CO (FADDX1_RVT)         0.09       4.33 r
+  dut/dp/mac.unit/intadd_1/U28/CO (FADDX1_RVT)         0.09       4.42 r
+  dut/dp/mac.unit/intadd_1/U27/CO (FADDX1_RVT)         0.09       4.50 r
+  dut/dp/mac.unit/intadd_1/U26/CO (FADDX1_RVT)         0.09       4.59 r
+  dut/dp/mac.unit/intadd_1/U25/CO (FADDX1_RVT)         0.09       4.68 r
+  dut/dp/mac.unit/intadd_1/U24/CO (FADDX1_RVT)         0.09       4.77 r
+  dut/dp/mac.unit/intadd_1/U23/CO (FADDX1_RVT)         0.09       4.85 r
+  dut/dp/mac.unit/U271/Y (NAND2X0_RVT)                 0.03       4.89 f
+  dut/dp/mac.unit/U168/Y (NAND3X0_RVT)                 0.04       4.93 r
+  dut/dp/mac.unit/U424/Y (NAND2X0_RVT)                 0.03       4.97 f
+  dut/dp/mac.unit/U205/Y (NAND3X0_RVT)                 0.04       5.01 r
+  dut/dp/mac.unit/intadd_1/U20/CO (FADDX1_RVT)         0.09       5.10 r
+  dut/dp/mac.unit/intadd_1/U19/CO (FADDX1_RVT)         0.09       5.19 r
+  dut/dp/mac.unit/intadd_1/U18/CO (FADDX1_RVT)         0.09       5.27 r
+  dut/dp/mac.unit/intadd_1/U17/CO (FADDX1_RVT)         0.09       5.36 r
+  dut/dp/mac.unit/intadd_1/U16/CO (FADDX1_RVT)         0.09       5.45 r
+  dut/dp/mac.unit/intadd_1/U15/CO (FADDX1_RVT)         0.09       5.54 r
+  dut/dp/mac.unit/intadd_1/U14/CO (FADDX1_RVT)         0.09       5.62 r
+  dut/dp/mac.unit/intadd_1/U13/CO (FADDX1_RVT)         0.09       5.71 r
+  dut/dp/mac.unit/U277/Y (NAND2X0_RVT)                 0.03       5.75 f
+  dut/dp/mac.unit/U170/Y (NAND3X0_RVT)                 0.04       5.79 r
+  dut/dp/mac.unit/U406/Y (NAND2X0_RVT)                 0.03       5.83 f
+  dut/dp/mac.unit/U171/Y (NAND3X0_RVT)                 0.04       5.87 r
+  dut/dp/mac.unit/intadd_1/U10/CO (FADDX1_RVT)         0.09       5.96 r
+  dut/dp/mac.unit/U292/Y (NAND2X0_RVT)                 0.03       5.99 f
+  dut/dp/mac.unit/U162/Y (NAND3X0_RVT)                 0.04       6.04 r
+  dut/dp/mac.unit/U420/Y (NAND2X0_RVT)                 0.03       6.07 f
+  dut/dp/mac.unit/U166/Y (NAND3X0_RVT)                 0.04       6.12 r
+  dut/dp/mac.unit/intadd_1/U7/CO (FADDX1_RVT)          0.09       6.20 r
+  dut/dp/mac.unit/intadd_1/U6/CO (FADDX1_RVT)          0.09       6.29 r
+  dut/dp/mac.unit/intadd_1/U5/CO (FADDX1_RVT)          0.09       6.38 r
+  dut/dp/mac.unit/intadd_1/U4/CO (FADDX1_RVT)          0.09       6.47 r
+  dut/dp/mac.unit/U414/Y (NAND2X0_RVT)                 0.04       6.50 f
+  dut/dp/mac.unit/U206/Y (NAND3X0_RVT)                 0.04       6.55 r
+  dut/dp/mac.unit/U1147/Y (NAND2X0_RVT)                0.04       6.59 f
+  dut/dp/mac.unit/U52/Y (AND3X1_RVT)                   0.06       6.64 f
+  dut/dp/mac.unit/U207/Y (OA222X1_RVT)                 0.07       6.71 f
+  dut/dp/mac.unit/U1150/SO (HADDX1_RVT)                0.08       6.79 r
+  dut/dp/mac.unit/result[63] (xqmac8)                  0.00       6.79 r
+  dut/dp/U40/Y (AO22X1_RVT)                            0.14       6.93 r
+  dut/dp/IEUResultMReg/d[63] (flopenrc_WIDTH64_2)      0.00       6.93 r
+  dut/dp/IEUResultMReg/U9/Y (AO22X1_RVT)               0.14       7.07 r
+  dut/dp/IEUResultMReg/q_reg[63]/D (DFFX2_RVT)         0.01       7.08 r
+  data arrival time                                               7.08
+
+  clock core_clk (rise edge)                           5.00       5.00
+  clock network delay (ideal)                          0.00       5.00
+  dut/dp/IEUResultMReg/q_reg[63]/CLK (DFFX2_RVT)       0.00       5.00 r
+  library setup time                                  -0.03       4.97
+  data required time                                              4.97
+  -----------------------------------------------------------------------
+  data required time                                              4.97
+  data arrival time                                              -7.08
+  -----------------------------------------------------------------------
+  slack (VIOLATED)                                               -2.11
+
+
+  Startpoint: dut/c/RdMReg/q_reg[4]
+              (rising edge-triggered flip-flop clocked by core_clk)
+  Endpoint: dut/dp/IEUResultMReg/q_reg[62]
+            (rising edge-triggered flip-flop clocked by core_clk)
+  Path Group: core_clk
+  Path Type: max
+
+  Des/Clust/Port     Wire Load Model       Library
+  ------------------------------------------------
+  ieuwrapper         70000                 saed32rvt_tt1p05v25c
+  controller__171949 8000                  saed32rvt_tt1p05v25c
+  ieu__171949        70000                 saed32rvt_tt1p05v25c
+  mux3_WIDTH64_3     8000                  saed32rvt_tt1p05v25c
+  datapath__171949   70000                 saed32rvt_tt1p05v25c
+  xqmac8             8000                  saed32rvt_tt1p05v25c
+  flopenrc_WIDTH64_2 8000                  saed32rvt_tt1p05v25c
+
+  Point                                                Incr       Path
+  -----------------------------------------------------------------------
+  clock core_clk (rise edge)                           0.00       0.00
+  clock network delay (ideal)                          0.00       0.00
+  dut/c/RdMReg/q_reg[4]/CLK (DFFX1_RVT)                0.00 #     0.00 r
+  dut/c/RdMReg/q_reg[4]/Q (DFFX1_RVT)                  0.09       0.09 f
+  dut/c/RdMReg/q[4] (flopenrc_WIDTH5_2)                0.00       0.09 f
+  dut/c/U145/Y (INVX0_RVT)                             0.04       0.13 r
+  dut/c/U30/Y (AOI22X1_RVT)                            0.06       0.19 f
+  dut/c/U31/Y (OA221X1_RVT)                            0.05       0.24 f
+  dut/c/U18/Y (NAND3X0_RVT)                            0.04       0.28 r
+  dut/c/U37/Y (NOR2X0_RVT)                             0.06       0.34 f
+  dut/c/ForwardAE[1] (controller__171949)              0.00       0.34 f
+  dut/dp/ForwardAE[1] (datapath__171949)               0.00       0.34 f
+  dut/dp/faemux/s[1] (mux3_WIDTH64_3)                  0.00       0.34 f
+  dut/dp/faemux/U28/Y (NBUFFX2_RVT)                    0.15       0.49 f
+  dut/dp/faemux/U29/Y (NOR2X2_RVT)                     0.07       0.56 r
+  dut/dp/faemux/U30/Y (NBUFFX2_RVT)                    0.06       0.62 r
+  dut/dp/faemux/U14/Y (AO222X2_RVT)                    0.10       0.72 r
+  dut/dp/faemux/y[16] (mux3_WIDTH64_3)                 0.00       0.72 r
+  dut/dp/mac.unit/a[16] (xqmac8)                       0.00       0.72 r
+  dut/dp/mac.unit/U1026/Y (AND2X1_RVT)                 0.27       1.00 r
+  dut/dp/mac.unit/intadd_5/U11/CO (FADDX1_RVT)         0.11       1.11 r
+  dut/dp/mac.unit/U147/Y (XOR3X2_RVT)                  0.12       1.23 f
+  dut/dp/mac.unit/intadd_27/U4/CO (FADDX1_RVT)         0.10       1.33 f
+  dut/dp/mac.unit/U154/Y (NAND2X0_RVT)                 0.04       1.37 r
+  dut/dp/mac.unit/U156/Y (NAND3X0_RVT)                 0.05       1.42 f
+  dut/dp/mac.unit/intadd_27/U2/S (FADDX1_RVT)          0.13       1.54 r
+  dut/dp/mac.unit/intadd_19/U4/CO (FADDX1_RVT)         0.10       1.64 r
+  dut/dp/mac.unit/intadd_19/U3/CO (FADDX1_RVT)         0.09       1.73 r
+  dut/dp/mac.unit/intadd_19/U2/CO (FADDX1_RVT)         0.09       1.82 r
+  dut/dp/mac.unit/intadd_10/U2/S (FADDX1_RVT)          0.13       1.95 f
+  dut/dp/mac.unit/intadd_1/U56/CO (FADDX1_RVT)         0.09       2.04 f
+  dut/dp/mac.unit/intadd_1/U55/CO (FADDX1_RVT)         0.08       2.12 f
+  dut/dp/mac.unit/intadd_1/U54/CO (FADDX1_RVT)         0.08       2.20 f
+  dut/dp/mac.unit/intadd_1/U53/CO (FADDX1_RVT)         0.08       2.28 f
+  dut/dp/mac.unit/intadd_1/U52/CO (FADDX1_RVT)         0.08       2.36 f
+  dut/dp/mac.unit/intadd_1/U51/CO (FADDX1_RVT)         0.08       2.44 f
+  dut/dp/mac.unit/intadd_1/U50/CO (FADDX1_RVT)         0.08       2.52 f
+  dut/dp/mac.unit/U242/Y (NAND2X0_RVT)                 0.04       2.56 r
+  dut/dp/mac.unit/U199/Y (NAND3X0_RVT)                 0.05       2.61 f
+  dut/dp/mac.unit/U427/Y (NAND2X0_RVT)                 0.05       2.66 r
+  dut/dp/mac.unit/U173/Y (NAND3X0_RVT)                 0.05       2.71 f
+  dut/dp/mac.unit/intadd_1/U47/CO (FADDX1_RVT)         0.09       2.80 f
+  dut/dp/mac.unit/U246/Y (NAND2X0_RVT)                 0.04       2.84 r
+  dut/dp/mac.unit/U160/Y (NAND3X0_RVT)                 0.05       2.89 f
+  dut/dp/mac.unit/U431/Y (NAND2X0_RVT)                 0.05       2.94 r
+  dut/dp/mac.unit/U200/Y (NAND3X0_RVT)                 0.05       2.99 f
+  dut/dp/mac.unit/intadd_1/U44/CO (FADDX1_RVT)         0.09       3.08 f
+  dut/dp/mac.unit/intadd_1/U43/CO (FADDX1_RVT)         0.08       3.16 f
+  dut/dp/mac.unit/intadd_1/U42/CO (FADDX1_RVT)         0.08       3.24 f
+  dut/dp/mac.unit/intadd_1/U41/CO (FADDX1_RVT)         0.08       3.31 f
+  dut/dp/mac.unit/intadd_1/U40/CO (FADDX1_RVT)         0.08       3.39 f
+  dut/dp/mac.unit/intadd_1/U39/CO (FADDX1_RVT)         0.08       3.47 f
+  dut/dp/mac.unit/intadd_1/U38/CO (FADDX1_RVT)         0.08       3.55 f
+  dut/dp/mac.unit/intadd_1/U37/CO (FADDX1_RVT)         0.08       3.63 f
+  dut/dp/mac.unit/intadd_1/U36/CO (FADDX1_RVT)         0.08       3.71 f
+  dut/dp/mac.unit/U40/Y (NAND2X0_RVT)                  0.04       3.75 r
+  dut/dp/mac.unit/U42/Y (NAND3X0_RVT)                  0.05       3.80 f
+  dut/dp/mac.unit/intadd_1/U34/CO (FADDX1_RVT)         0.09       3.89 f
+  dut/dp/mac.unit/intadd_1/U33/CO (FADDX1_RVT)         0.08       3.97 f
+  dut/dp/mac.unit/intadd_1/U32/CO (FADDX1_RVT)         0.08       4.05 f
+  dut/dp/mac.unit/U259/Y (NAND2X0_RVT)                 0.04       4.09 r
+  dut/dp/mac.unit/U202/Y (NAND3X0_RVT)                 0.05       4.14 f
+  dut/dp/mac.unit/U410/Y (NAND2X0_RVT)                 0.05       4.19 r
+  dut/dp/mac.unit/U172/Y (NAND3X0_RVT)                 0.05       4.24 f
+  dut/dp/mac.unit/intadd_1/U29/CO (FADDX1_RVT)         0.09       4.33 f
+  dut/dp/mac.unit/intadd_1/U28/CO (FADDX1_RVT)         0.08       4.41 f
+  dut/dp/mac.unit/intadd_1/U27/CO (FADDX1_RVT)         0.08       4.49 f
+  dut/dp/mac.unit/intadd_1/U26/CO (FADDX1_RVT)         0.08       4.56 f
+  dut/dp/mac.unit/intadd_1/U25/CO (FADDX1_RVT)         0.08       4.64 f
+  dut/dp/mac.unit/intadd_1/U24/CO (FADDX1_RVT)         0.08       4.72 f
+  dut/dp/mac.unit/intadd_1/U23/CO (FADDX1_RVT)         0.08       4.80 f
+  dut/dp/mac.unit/U270/Y (NAND2X0_RVT)                 0.04       4.84 r
+  dut/dp/mac.unit/U168/Y (NAND3X0_RVT)                 0.05       4.89 f
+  dut/dp/mac.unit/U424/Y (NAND2X0_RVT)                 0.05       4.94 r
+  dut/dp/mac.unit/U205/Y (NAND3X0_RVT)                 0.05       4.99 f
+  dut/dp/mac.unit/intadd_1/U20/CO (FADDX1_RVT)         0.09       5.08 f
+  dut/dp/mac.unit/intadd_1/U19/CO (FADDX1_RVT)         0.08       5.16 f
+  dut/dp/mac.unit/intadd_1/U18/CO (FADDX1_RVT)         0.08       5.24 f
+  dut/dp/mac.unit/intadd_1/U17/CO (FADDX1_RVT)         0.08       5.32 f
+  dut/dp/mac.unit/intadd_1/U16/CO (FADDX1_RVT)         0.08       5.40 f
+  dut/dp/mac.unit/intadd_1/U15/CO (FADDX1_RVT)         0.08       5.48 f
+  dut/dp/mac.unit/intadd_1/U14/CO (FADDX1_RVT)         0.08       5.55 f
+  dut/dp/mac.unit/intadd_1/U13/CO (FADDX1_RVT)         0.08       5.64 f
+  dut/dp/mac.unit/U277/Y (NAND2X0_RVT)                 0.04       5.67 r
+  dut/dp/mac.unit/U170/Y (NAND3X0_RVT)                 0.05       5.73 f
+  dut/dp/mac.unit/U406/Y (NAND2X0_RVT)                 0.05       5.77 r
+  dut/dp/mac.unit/U171/Y (NAND3X0_RVT)                 0.05       5.83 f
+  dut/dp/mac.unit/intadd_1/U10/CO (FADDX1_RVT)         0.09       5.92 f
+  dut/dp/mac.unit/U292/Y (NAND2X0_RVT)                 0.04       5.96 r
+  dut/dp/mac.unit/U162/Y (NAND3X0_RVT)                 0.05       6.01 f
+  dut/dp/mac.unit/U419/Y (NAND2X0_RVT)                 0.05       6.06 r
+  dut/dp/mac.unit/U166/Y (NAND3X0_RVT)                 0.05       6.11 f
+  dut/dp/mac.unit/intadd_1/U7/CO (FADDX1_RVT)          0.09       6.20 f
+  dut/dp/mac.unit/intadd_1/U6/CO (FADDX1_RVT)          0.08       6.28 f
+  dut/dp/mac.unit/intadd_1/U5/CO (FADDX1_RVT)          0.08       6.35 f
+  dut/dp/mac.unit/intadd_1/U4/CO (FADDX1_RVT)          0.08       6.44 f
+  dut/dp/mac.unit/U415/Y (NAND2X0_RVT)                 0.04       6.48 r
+  dut/dp/mac.unit/U206/Y (NAND3X0_RVT)                 0.05       6.53 f
+  dut/dp/mac.unit/U1146/Y (NAND2X0_RVT)                0.05       6.58 r
+  dut/dp/mac.unit/U51/Y (NAND3X2_RVT)                  0.07       6.65 f
+  dut/dp/mac.unit/U1148/S (FADDX1_RVT)                 0.12       6.77 r
+  dut/dp/mac.unit/result[62] (xqmac8)                  0.00       6.77 r
+  dut/dp/U159/Y (AO22X1_RVT)                           0.14       6.92 r
+  dut/dp/IEUResultMReg/d[62] (flopenrc_WIDTH64_2)      0.00       6.92 r
+  dut/dp/IEUResultMReg/U10/Y (AO22X1_RVT)              0.15       7.06 r
+  dut/dp/IEUResultMReg/q_reg[62]/D (DFFX1_RVT)         0.01       7.08 r
+  data arrival time                                               7.08
+
+  clock core_clk (rise edge)                           5.00       5.00
+  clock network delay (ideal)                          0.00       5.00
+  dut/dp/IEUResultMReg/q_reg[62]/CLK (DFFX1_RVT)       0.00       5.00 r
+  library setup time                                  -0.03       4.97
+  data required time                                              4.97
+  -----------------------------------------------------------------------
+  data required time                                              4.97
+  data arrival time                                              -7.08
+  -----------------------------------------------------------------------
+  slack (VIOLATED)                                               -2.11
+
+
+  Startpoint: dut/c/RdMReg/q_reg[4]
+              (rising edge-triggered flip-flop clocked by core_clk)
+  Endpoint: dut/dp/IEUResultMReg/q_reg[61]
+            (rising edge-triggered flip-flop clocked by core_clk)
+  Path Group: core_clk
+  Path Type: max
+
+  Des/Clust/Port     Wire Load Model       Library
+  ------------------------------------------------
+  ieuwrapper         70000                 saed32rvt_tt1p05v25c
+  controller__171949 8000                  saed32rvt_tt1p05v25c
+  ieu__171949        70000                 saed32rvt_tt1p05v25c
+  mux3_WIDTH64_3     8000                  saed32rvt_tt1p05v25c
+  datapath__171949   70000                 saed32rvt_tt1p05v25c
+  xqmac8             8000                  saed32rvt_tt1p05v25c
+  flopenrc_WIDTH64_2 8000                  saed32rvt_tt1p05v25c
+
+  Point                                                Incr       Path
+  -----------------------------------------------------------------------
+  clock core_clk (rise edge)                           0.00       0.00
+  clock network delay (ideal)                          0.00       0.00
+  dut/c/RdMReg/q_reg[4]/CLK (DFFX1_RVT)                0.00 #     0.00 r
+  dut/c/RdMReg/q_reg[4]/Q (DFFX1_RVT)                  0.09       0.09 f
+  dut/c/RdMReg/q[4] (flopenrc_WIDTH5_2)                0.00       0.09 f
+  dut/c/U145/Y (INVX0_RVT)                             0.04       0.13 r
+  dut/c/U30/Y (AOI22X1_RVT)                            0.06       0.19 f
+  dut/c/U31/Y (OA221X1_RVT)                            0.05       0.24 f
+  dut/c/U18/Y (NAND3X0_RVT)                            0.04       0.28 r
+  dut/c/U37/Y (NOR2X0_RVT)                             0.06       0.34 f
+  dut/c/ForwardAE[1] (controller__171949)              0.00       0.34 f
+  dut/dp/ForwardAE[1] (datapath__171949)               0.00       0.34 f
+  dut/dp/faemux/s[1] (mux3_WIDTH64_3)                  0.00       0.34 f
+  dut/dp/faemux/U28/Y (NBUFFX2_RVT)                    0.15       0.49 f
+  dut/dp/faemux/U29/Y (NOR2X2_RVT)                     0.07       0.56 r
+  dut/dp/faemux/U30/Y (NBUFFX2_RVT)                    0.06       0.62 r
+  dut/dp/faemux/U14/Y (AO222X2_RVT)                    0.10       0.72 r
+  dut/dp/faemux/y[16] (mux3_WIDTH64_3)                 0.00       0.72 r
+  dut/dp/mac.unit/a[16] (xqmac8)                       0.00       0.72 r
+  dut/dp/mac.unit/U1026/Y (AND2X1_RVT)                 0.27       1.00 r
+  dut/dp/mac.unit/intadd_5/U11/CO (FADDX1_RVT)         0.11       1.11 r
+  dut/dp/mac.unit/U147/Y (XOR3X2_RVT)                  0.12       1.23 f
+  dut/dp/mac.unit/intadd_27/U4/CO (FADDX1_RVT)         0.10       1.33 f
+  dut/dp/mac.unit/U154/Y (NAND2X0_RVT)                 0.04       1.37 r
+  dut/dp/mac.unit/U156/Y (NAND3X0_RVT)                 0.05       1.42 f
+  dut/dp/mac.unit/intadd_27/U2/S (FADDX1_RVT)          0.13       1.54 r
+  dut/dp/mac.unit/intadd_19/U4/CO (FADDX1_RVT)         0.10       1.64 r
+  dut/dp/mac.unit/intadd_19/U3/CO (FADDX1_RVT)         0.09       1.73 r
+  dut/dp/mac.unit/intadd_19/U2/CO (FADDX1_RVT)         0.09       1.82 r
+  dut/dp/mac.unit/intadd_10/U2/S (FADDX1_RVT)          0.13       1.95 f
+  dut/dp/mac.unit/intadd_1/U56/CO (FADDX1_RVT)         0.09       2.04 f
+  dut/dp/mac.unit/intadd_1/U55/CO (FADDX1_RVT)         0.08       2.12 f
+  dut/dp/mac.unit/intadd_1/U54/CO (FADDX1_RVT)         0.08       2.20 f
+  dut/dp/mac.unit/intadd_1/U53/CO (FADDX1_RVT)         0.08       2.28 f
+  dut/dp/mac.unit/intadd_1/U52/CO (FADDX1_RVT)         0.08       2.36 f
+  dut/dp/mac.unit/intadd_1/U51/CO (FADDX1_RVT)         0.08       2.44 f
+  dut/dp/mac.unit/intadd_1/U50/CO (FADDX1_RVT)         0.08       2.52 f
+  dut/dp/mac.unit/U242/Y (NAND2X0_RVT)                 0.04       2.56 r
+  dut/dp/mac.unit/U199/Y (NAND3X0_RVT)                 0.05       2.61 f
+  dut/dp/mac.unit/U427/Y (NAND2X0_RVT)                 0.05       2.66 r
+  dut/dp/mac.unit/U173/Y (NAND3X0_RVT)                 0.05       2.71 f
+  dut/dp/mac.unit/intadd_1/U47/CO (FADDX1_RVT)         0.09       2.80 f
+  dut/dp/mac.unit/U246/Y (NAND2X0_RVT)                 0.04       2.84 r
+  dut/dp/mac.unit/U160/Y (NAND3X0_RVT)                 0.05       2.89 f
+  dut/dp/mac.unit/U431/Y (NAND2X0_RVT)                 0.05       2.94 r
+  dut/dp/mac.unit/U200/Y (NAND3X0_RVT)                 0.05       2.99 f
+  dut/dp/mac.unit/intadd_1/U44/CO (FADDX1_RVT)         0.09       3.08 f
+  dut/dp/mac.unit/intadd_1/U43/CO (FADDX1_RVT)         0.08       3.16 f
+  dut/dp/mac.unit/intadd_1/U42/CO (FADDX1_RVT)         0.08       3.24 f
+  dut/dp/mac.unit/intadd_1/U41/CO (FADDX1_RVT)         0.08       3.31 f
+  dut/dp/mac.unit/intadd_1/U40/CO (FADDX1_RVT)         0.08       3.39 f
+  dut/dp/mac.unit/intadd_1/U39/CO (FADDX1_RVT)         0.08       3.47 f
+  dut/dp/mac.unit/intadd_1/U38/CO (FADDX1_RVT)         0.08       3.55 f
+  dut/dp/mac.unit/intadd_1/U37/CO (FADDX1_RVT)         0.08       3.63 f
+  dut/dp/mac.unit/intadd_1/U36/CO (FADDX1_RVT)         0.08       3.71 f
+  dut/dp/mac.unit/U40/Y (NAND2X0_RVT)                  0.04       3.75 r
+  dut/dp/mac.unit/U42/Y (NAND3X0_RVT)                  0.05       3.80 f
+  dut/dp/mac.unit/intadd_1/U34/CO (FADDX1_RVT)         0.09       3.89 f
+  dut/dp/mac.unit/intadd_1/U33/CO (FADDX1_RVT)         0.08       3.97 f
+  dut/dp/mac.unit/intadd_1/U32/CO (FADDX1_RVT)         0.08       4.05 f
+  dut/dp/mac.unit/U259/Y (NAND2X0_RVT)                 0.04       4.09 r
+  dut/dp/mac.unit/U202/Y (NAND3X0_RVT)                 0.05       4.14 f
+  dut/dp/mac.unit/U410/Y (NAND2X0_RVT)                 0.05       4.19 r
+  dut/dp/mac.unit/U172/Y (NAND3X0_RVT)                 0.05       4.24 f
+  dut/dp/mac.unit/intadd_1/U29/CO (FADDX1_RVT)         0.09       4.33 f
+  dut/dp/mac.unit/intadd_1/U28/CO (FADDX1_RVT)         0.08       4.41 f
+  dut/dp/mac.unit/intadd_1/U27/CO (FADDX1_RVT)         0.08       4.49 f
+  dut/dp/mac.unit/intadd_1/U26/CO (FADDX1_RVT)         0.08       4.56 f
+  dut/dp/mac.unit/intadd_1/U25/CO (FADDX1_RVT)         0.08       4.64 f
+  dut/dp/mac.unit/intadd_1/U24/CO (FADDX1_RVT)         0.08       4.72 f
+  dut/dp/mac.unit/intadd_1/U23/CO (FADDX1_RVT)         0.08       4.80 f
+  dut/dp/mac.unit/U270/Y (NAND2X0_RVT)                 0.04       4.84 r
+  dut/dp/mac.unit/U168/Y (NAND3X0_RVT)                 0.05       4.89 f
+  dut/dp/mac.unit/U424/Y (NAND2X0_RVT)                 0.05       4.94 r
+  dut/dp/mac.unit/U205/Y (NAND3X0_RVT)                 0.05       4.99 f
+  dut/dp/mac.unit/intadd_1/U20/CO (FADDX1_RVT)         0.09       5.08 f
+  dut/dp/mac.unit/intadd_1/U19/CO (FADDX1_RVT)         0.08       5.16 f
+  dut/dp/mac.unit/intadd_1/U18/CO (FADDX1_RVT)         0.08       5.24 f
+  dut/dp/mac.unit/intadd_1/U17/CO (FADDX1_RVT)         0.08       5.32 f
+  dut/dp/mac.unit/intadd_1/U16/CO (FADDX1_RVT)         0.08       5.40 f
+  dut/dp/mac.unit/intadd_1/U15/CO (FADDX1_RVT)         0.08       5.48 f
+  dut/dp/mac.unit/intadd_1/U14/CO (FADDX1_RVT)         0.08       5.55 f
+  dut/dp/mac.unit/intadd_1/U13/CO (FADDX1_RVT)         0.08       5.64 f
+  dut/dp/mac.unit/U277/Y (NAND2X0_RVT)                 0.04       5.67 r
+  dut/dp/mac.unit/U170/Y (NAND3X0_RVT)                 0.05       5.73 f
+  dut/dp/mac.unit/U406/Y (NAND2X0_RVT)                 0.05       5.77 r
+  dut/dp/mac.unit/U171/Y (NAND3X0_RVT)                 0.05       5.83 f
+  dut/dp/mac.unit/intadd_1/U10/CO (FADDX1_RVT)         0.09       5.92 f
+  dut/dp/mac.unit/U292/Y (NAND2X0_RVT)                 0.04       5.96 r
+  dut/dp/mac.unit/U162/Y (NAND3X0_RVT)                 0.05       6.01 f
+  dut/dp/mac.unit/U419/Y (NAND2X0_RVT)                 0.05       6.06 r
+  dut/dp/mac.unit/U166/Y (NAND3X0_RVT)                 0.05       6.11 f
+  dut/dp/mac.unit/intadd_1/U7/CO (FADDX1_RVT)          0.09       6.20 f
+  dut/dp/mac.unit/intadd_1/U6/CO (FADDX1_RVT)          0.08       6.28 f
+  dut/dp/mac.unit/intadd_1/U5/CO (FADDX1_RVT)          0.08       6.35 f
+  dut/dp/mac.unit/intadd_1/U4/CO (FADDX1_RVT)          0.08       6.44 f
+  dut/dp/mac.unit/U415/Y (NAND2X0_RVT)                 0.04       6.48 r
+  dut/dp/mac.unit/U206/Y (NAND3X0_RVT)                 0.05       6.53 f
+  dut/dp/mac.unit/U45/Y (NBUFFX2_RVT)                  0.05       6.58 f
+  dut/dp/mac.unit/U1/Y (XOR2X1_RVT)                    0.09       6.67 r
+  dut/dp/mac.unit/result[61] (xqmac8)                  0.00       6.67 r
+  dut/dp/U158/Y (AO22X1_RVT)                           0.14       6.81 r
+  dut/dp/IEUResultMReg/d[61] (flopenrc_WIDTH64_2)      0.00       6.81 r
+  dut/dp/IEUResultMReg/U11/Y (AO22X1_RVT)              0.15       6.96 r
+  dut/dp/IEUResultMReg/q_reg[61]/D (DFFX1_RVT)         0.01       6.97 r
+  data arrival time                                               6.97
+
+  clock core_clk (rise edge)                           5.00       5.00
+  clock network delay (ideal)                          0.00       5.00
+  dut/dp/IEUResultMReg/q_reg[61]/CLK (DFFX1_RVT)       0.00       5.00 r
+  library setup time                                  -0.03       4.97
+  data required time                                              4.97
+  -----------------------------------------------------------------------
+  data required time                                              4.97
+  data arrival time                                              -6.97
+  -----------------------------------------------------------------------
+  slack (VIOLATED)                                               -2.00
+
+
+  Startpoint: dut/c/controlregW/q_reg[1]
+              (rising edge-triggered flip-flop clocked by core_clk)
+  Endpoint: dut/dp/IEUResultMReg/q_reg[0]
+            (rising edge-triggered flip-flop clocked by core_clk)
+  Path Group: core_clk
+  Path Type: max
+
+  Des/Clust/Port     Wire Load Model       Library
+  ------------------------------------------------
+  ieuwrapper         70000                 saed32rvt_tt1p05v25c
+  ieu__171949        70000                 saed32rvt_tt1p05v25c
+  mux5_WIDTH64       8000                  saed32rvt_tt1p05v25c
+  datapath__171949   70000                 saed32rvt_tt1p05v25c
+  alu__171949        8000                  saed32rvt_tt1p05v25c
+  flopenrc_WIDTH64_2 8000                  saed32rvt_tt1p05v25c
+
+  Point                                               Incr       Path
+  ----------------------------------------------------------------------
+  clock core_clk (rise edge)                          0.00       0.00
+  clock network delay (ideal)                         0.00       0.00
+  dut/c/controlregW/q_reg[1]/CLK (DFFX1_RVT)          0.00 #     0.00 r
+  dut/c/controlregW/q_reg[1]/Q (DFFX1_RVT)            0.08       0.08 f
+  dut/c/controlregW/q[1] (flopenrc_WIDTH5_1)          0.00       0.08 f
+  dut/c/ResultSrcW[0] (controller__171949)            0.00       0.08 f
+  dut/dp/ResultSrcW[0] (datapath__171949)             0.00       0.08 f
+  dut/dp/resultmuxW/s[0] (mux5_WIDTH64)               0.00       0.08 f
+  dut/dp/resultmuxW/U28/Y (NBUFFX2_RVT)               0.14       0.22 f
+  dut/dp/resultmuxW/U12/Y (NBUFFX4_RVT)               0.08       0.30 f
+  dut/dp/resultmuxW/U29/Y (MUX41X1_RVT)               0.18       0.48 r
+  dut/dp/resultmuxW/y[0] (mux5_WIDTH64)               0.00       0.48 r
+  dut/dp/faemux/d1[0] (mux3_WIDTH64_3)                0.00       0.48 r
+  dut/dp/faemux/U32/Y (AO222X1_RVT)                   0.22       0.70 r
+  dut/dp/faemux/y[0] (mux3_WIDTH64_3)                 0.00       0.70 r
+  dut/dp/srcamux/d0[0] (mux2_WIDTH64_3)               0.00       0.70 r
+  dut/dp/srcamux/U37/Y (AO22X1_RVT)                   0.30       1.00 r
+  dut/dp/srcamux/y[0] (mux2_WIDTH64_3)                0.00       1.00 r
+  dut/dp/alu/A[0] (alu__171949)                       0.00       1.00 r
+  dut/dp/alu/U249/Y (INVX0_RVT)                       0.23       1.24 f
+  dut/dp/alu/U296/Y (AO22X1_RVT)                      0.06       1.30 f
+  dut/dp/alu/intadd_0/U32/CO (FADDX1_RVT)             0.09       1.39 f
+  dut/dp/alu/intadd_0/U31/CO (FADDX1_RVT)             0.08       1.47 f
+  dut/dp/alu/intadd_0/U30/CO (FADDX1_RVT)             0.08       1.55 f
+  dut/dp/alu/intadd_0/U29/CO (FADDX1_RVT)             0.08       1.63 f
+  dut/dp/alu/intadd_0/U28/CO (FADDX1_RVT)             0.08       1.71 f
+  dut/dp/alu/intadd_0/U27/CO (FADDX1_RVT)             0.08       1.79 f
+  dut/dp/alu/intadd_0/U26/CO (FADDX1_RVT)             0.08       1.87 f
+  dut/dp/alu/intadd_0/U25/CO (FADDX1_RVT)             0.08       1.95 f
+  dut/dp/alu/intadd_0/U24/CO (FADDX1_RVT)             0.08       2.02 f
+  dut/dp/alu/intadd_0/U23/CO (FADDX1_RVT)             0.08       2.10 f
+  dut/dp/alu/intadd_0/U22/CO (FADDX1_RVT)             0.08       2.18 f
+  dut/dp/alu/intadd_0/U21/CO (FADDX1_RVT)             0.08       2.26 f
+  dut/dp/alu/intadd_0/U20/CO (FADDX1_RVT)             0.08       2.34 f
+  dut/dp/alu/intadd_0/U19/CO (FADDX1_RVT)             0.08       2.42 f
+  dut/dp/alu/intadd_0/U18/CO (FADDX1_RVT)             0.08       2.50 f
+  dut/dp/alu/intadd_0/U17/CO (FADDX1_RVT)             0.08       2.58 f
+  dut/dp/alu/intadd_0/U16/CO (FADDX1_RVT)             0.08       2.66 f
+  dut/dp/alu/intadd_0/U15/CO (FADDX1_RVT)             0.08       2.74 f
+  dut/dp/alu/intadd_0/U14/CO (FADDX1_RVT)             0.08       2.81 f
+  dut/dp/alu/intadd_0/U13/CO (FADDX1_RVT)             0.08       2.89 f
+  dut/dp/alu/intadd_0/U12/CO (FADDX1_RVT)             0.08       2.97 f
+  dut/dp/alu/intadd_0/U11/CO (FADDX1_RVT)             0.08       3.05 f
+  dut/dp/alu/intadd_0/U10/CO (FADDX1_RVT)             0.08       3.13 f
+  dut/dp/alu/intadd_0/U9/CO (FADDX1_RVT)              0.08       3.21 f
+  dut/dp/alu/intadd_0/U8/CO (FADDX1_RVT)              0.08       3.29 f
+  dut/dp/alu/intadd_0/U7/CO (FADDX1_RVT)              0.08       3.37 f
+  dut/dp/alu/intadd_0/U6/CO (FADDX1_RVT)              0.08       3.45 f
+  dut/dp/alu/intadd_0/U5/CO (FADDX1_RVT)              0.08       3.53 f
+  dut/dp/alu/intadd_0/U4/CO (FADDX1_RVT)              0.08       3.61 f
+  dut/dp/alu/intadd_0/U3/CO (FADDX1_RVT)              0.08       3.68 f
+  dut/dp/alu/intadd_0/U2/CO (FADDX1_RVT)              0.07       3.76 f
+  dut/dp/alu/U151/Y (INVX1_RVT)                       0.04       3.80 r
+  dut/dp/alu/U152/Y (AO222X1_RVT)                     0.09       3.88 r
+  dut/dp/alu/U153/Y (AO222X1_RVT)                     0.09       3.97 r
+  dut/dp/alu/U158/Y (AO222X1_RVT)                     0.09       4.07 r
+  dut/dp/alu/U161/Y (AO222X1_RVT)                     0.09       4.16 r
+  dut/dp/alu/U164/Y (AO222X1_RVT)                     0.09       4.25 r
+  dut/dp/alu/U167/Y (AO222X1_RVT)                     0.09       4.34 r
+  dut/dp/alu/U170/Y (AO222X1_RVT)                     0.09       4.43 r
+  dut/dp/alu/U173/Y (AO222X1_RVT)                     0.09       4.52 r
+  dut/dp/alu/U176/Y (AO222X1_RVT)                     0.09       4.61 r
+  dut/dp/alu/U179/Y (AO222X1_RVT)                     0.09       4.70 r
+  dut/dp/alu/U182/Y (AO222X1_RVT)                     0.09       4.79 r
+  dut/dp/alu/U185/Y (AO222X1_RVT)                     0.09       4.88 r
+  dut/dp/alu/U188/Y (AO222X1_RVT)                     0.09       4.97 r
+  dut/dp/alu/U191/Y (AO222X1_RVT)                     0.09       5.07 r
+  dut/dp/alu/U194/Y (AO222X1_RVT)                     0.10       5.16 r
+  dut/dp/alu/U45/Y (AO21X1_RVT)                       0.07       5.23 r
+  dut/dp/alu/U204/Y (AO222X1_RVT)                     0.09       5.33 r
+  dut/dp/alu/U63/Y (AO21X1_RVT)                       0.07       5.40 r
+  dut/dp/alu/U214/Y (AO222X1_RVT)                     0.09       5.49 r
+  dut/dp/alu/U219/Y (AO222X1_RVT)                     0.09       5.58 r
+  dut/dp/alu/U220/Y (AO222X1_RVT)                     0.09       5.67 r
+  dut/dp/alu/U221/Y (AO222X1_RVT)                     0.09       5.76 r
+  dut/dp/alu/U223/Y (AO222X1_RVT)                     0.09       5.85 r
+  dut/dp/alu/U227/Y (AO222X1_RVT)                     0.09       5.94 r
+  dut/dp/alu/U253/Y (AO222X1_RVT)                     0.09       6.03 r
+  dut/dp/alu/U254/SO (HADDX1_RVT)                     0.06       6.10 r
+  dut/dp/alu/U263/Y (AO222X1_RVT)                     0.21       6.31 r
+  dut/dp/alu/U95/Y (OA221X1_RVT)                      0.06       6.37 r
+  dut/dp/alu/U265/Y (NAND2X0_RVT)                     0.03       6.41 f
+  dut/dp/alu/U80/Y (NAND3X0_RVT)                      0.03       6.44 r
+  dut/dp/alu/ALUResult[0] (alu__171949)               0.00       6.44 r
+  dut/dp/ieuresultmux/d0[0] (mux2_WIDTH64_0)          0.00       6.44 r
+  dut/dp/ieuresultmux/U5/Y (AO22X1_RVT)               0.14       6.58 r
+  dut/dp/ieuresultmux/y[0] (mux2_WIDTH64_0)           0.00       6.58 r
+  dut/dp/U92/Y (AO22X1_RVT)                           0.14       6.72 r
+  dut/dp/IEUResultMReg/d[0] (flopenrc_WIDTH64_2)      0.00       6.72 r
+  dut/dp/IEUResultMReg/U73/Y (AO22X1_RVT)             0.15       6.87 r
+  dut/dp/IEUResultMReg/q_reg[0]/D (DFFX1_RVT)         0.01       6.88 r
+  data arrival time                                              6.88
+
+  clock core_clk (rise edge)                          5.00       5.00
+  clock network delay (ideal)                         0.00       5.00
+  dut/dp/IEUResultMReg/q_reg[0]/CLK (DFFX1_RVT)       0.00       5.00 r
+  library setup time                                 -0.03       4.97
+  data required time                                             4.97
+  ----------------------------------------------------------------------
+  data required time                                             4.97
+  data arrival time                                             -6.88
+  ----------------------------------------------------------------------
+  slack (VIOLATED)                                              -1.91
+
+
+  Startpoint: dut/c/RdMReg/q_reg[4]
+              (rising edge-triggered flip-flop clocked by core_clk)
+  Endpoint: dut/dp/IEUResultMReg/q_reg[60]
+            (rising edge-triggered flip-flop clocked by core_clk)
+  Path Group: core_clk
+  Path Type: max
+
+  Des/Clust/Port     Wire Load Model       Library
+  ------------------------------------------------
+  ieuwrapper         70000                 saed32rvt_tt1p05v25c
+  controller__171949 8000                  saed32rvt_tt1p05v25c
+  ieu__171949        70000                 saed32rvt_tt1p05v25c
+  mux3_WIDTH64_3     8000                  saed32rvt_tt1p05v25c
+  datapath__171949   70000                 saed32rvt_tt1p05v25c
+  xqmac8             8000                  saed32rvt_tt1p05v25c
+  flopenrc_WIDTH64_2 8000                  saed32rvt_tt1p05v25c
+
+  Point                                                Incr       Path
+  -----------------------------------------------------------------------
+  clock core_clk (rise edge)                           0.00       0.00
+  clock network delay (ideal)                          0.00       0.00
+  dut/c/RdMReg/q_reg[4]/CLK (DFFX1_RVT)                0.00 #     0.00 r
+  dut/c/RdMReg/q_reg[4]/Q (DFFX1_RVT)                  0.09       0.09 f
+  dut/c/RdMReg/q[4] (flopenrc_WIDTH5_2)                0.00       0.09 f
+  dut/c/U145/Y (INVX0_RVT)                             0.04       0.13 r
+  dut/c/U30/Y (AOI22X1_RVT)                            0.06       0.19 f
+  dut/c/U31/Y (OA221X1_RVT)                            0.05       0.24 f
+  dut/c/U18/Y (NAND3X0_RVT)                            0.04       0.28 r
+  dut/c/U37/Y (NOR2X0_RVT)                             0.06       0.34 f
+  dut/c/ForwardAE[1] (controller__171949)              0.00       0.34 f
+  dut/dp/ForwardAE[1] (datapath__171949)               0.00       0.34 f
+  dut/dp/faemux/s[1] (mux3_WIDTH64_3)                  0.00       0.34 f
+  dut/dp/faemux/U28/Y (NBUFFX2_RVT)                    0.15       0.49 f
+  dut/dp/faemux/U29/Y (NOR2X2_RVT)                     0.07       0.56 r
+  dut/dp/faemux/U30/Y (NBUFFX2_RVT)                    0.06       0.62 r
+  dut/dp/faemux/U14/Y (AO222X2_RVT)                    0.10       0.72 r
+  dut/dp/faemux/y[16] (mux3_WIDTH64_3)                 0.00       0.72 r
+  dut/dp/mac.unit/a[16] (xqmac8)                       0.00       0.72 r
+  dut/dp/mac.unit/U1026/Y (AND2X1_RVT)                 0.27       1.00 r
+  dut/dp/mac.unit/intadd_5/U11/CO (FADDX1_RVT)         0.11       1.11 r
+  dut/dp/mac.unit/U147/Y (XOR3X2_RVT)                  0.12       1.23 f
+  dut/dp/mac.unit/intadd_27/U4/CO (FADDX1_RVT)         0.10       1.33 f
+  dut/dp/mac.unit/U154/Y (NAND2X0_RVT)                 0.04       1.37 r
+  dut/dp/mac.unit/U156/Y (NAND3X0_RVT)                 0.05       1.42 f
+  dut/dp/mac.unit/intadd_27/U2/CO (FADDX1_RVT)         0.09       1.51 f
+  dut/dp/mac.unit/U113/Y (XOR3X2_RVT)                  0.12       1.63 f
+  dut/dp/mac.unit/intadd_19/U3/CO (FADDX1_RVT)         0.09       1.72 f
+  dut/dp/mac.unit/intadd_19/U2/CO (FADDX1_RVT)         0.08       1.80 f
+  dut/dp/mac.unit/intadd_10/U2/S (FADDX1_RVT)          0.13       1.93 r
+  dut/dp/mac.unit/intadd_1/U56/CO (FADDX1_RVT)         0.10       2.03 r
+  dut/dp/mac.unit/intadd_1/U55/CO (FADDX1_RVT)         0.09       2.12 r
+  dut/dp/mac.unit/intadd_1/U54/CO (FADDX1_RVT)         0.09       2.20 r
+  dut/dp/mac.unit/intadd_1/U53/CO (FADDX1_RVT)         0.09       2.29 r
+  dut/dp/mac.unit/intadd_1/U52/CO (FADDX1_RVT)         0.09       2.38 r
+  dut/dp/mac.unit/intadd_1/U51/CO (FADDX1_RVT)         0.09       2.47 r
+  dut/dp/mac.unit/intadd_1/U50/CO (FADDX1_RVT)         0.09       2.56 r
+  dut/dp/mac.unit/U243/Y (NAND2X0_RVT)                 0.03       2.59 f
+  dut/dp/mac.unit/U199/Y (NAND3X0_RVT)                 0.04       2.63 r
+  dut/dp/mac.unit/U428/Y (NAND2X0_RVT)                 0.03       2.67 f
+  dut/dp/mac.unit/U173/Y (NAND3X0_RVT)                 0.04       2.71 r
+  dut/dp/mac.unit/intadd_1/U47/CO (FADDX1_RVT)         0.09       2.80 r
+  dut/dp/mac.unit/U247/Y (NAND2X0_RVT)                 0.03       2.83 f
+  dut/dp/mac.unit/U160/Y (NAND3X0_RVT)                 0.04       2.87 r
+  dut/dp/mac.unit/U432/Y (NAND2X0_RVT)                 0.03       2.91 f
+  dut/dp/mac.unit/U200/Y (NAND3X0_RVT)                 0.04       2.95 r
+  dut/dp/mac.unit/intadd_1/U44/CO (FADDX1_RVT)         0.09       3.04 r
+  dut/dp/mac.unit/intadd_1/U43/CO (FADDX1_RVT)         0.09       3.13 r
+  dut/dp/mac.unit/intadd_1/U42/CO (FADDX1_RVT)         0.09       3.21 r
+  dut/dp/mac.unit/intadd_1/U41/CO (FADDX1_RVT)         0.09       3.30 r
+  dut/dp/mac.unit/intadd_1/U40/CO (FADDX1_RVT)         0.09       3.39 r
+  dut/dp/mac.unit/intadd_1/U39/CO (FADDX1_RVT)         0.09       3.48 r
+  dut/dp/mac.unit/intadd_1/U38/CO (FADDX1_RVT)         0.09       3.56 r
+  dut/dp/mac.unit/intadd_1/U37/CO (FADDX1_RVT)         0.09       3.65 r
+  dut/dp/mac.unit/intadd_1/U36/CO (FADDX1_RVT)         0.09       3.74 r
+  dut/dp/mac.unit/U39/Y (NAND2X0_RVT)                  0.03       3.78 f
+  dut/dp/mac.unit/U42/Y (NAND3X0_RVT)                  0.04       3.82 r
+  dut/dp/mac.unit/intadd_1/U34/CO (FADDX1_RVT)         0.09       3.91 r
+  dut/dp/mac.unit/intadd_1/U33/CO (FADDX1_RVT)         0.09       4.00 r
+  dut/dp/mac.unit/intadd_1/U32/CO (FADDX1_RVT)         0.09       4.08 r
+  dut/dp/mac.unit/U260/Y (NAND2X0_RVT)                 0.03       4.12 f
+  dut/dp/mac.unit/U202/Y (NAND3X0_RVT)                 0.04       4.16 r
+  dut/dp/mac.unit/U410/Y (NAND2X0_RVT)                 0.03       4.20 f
+  dut/dp/mac.unit/U172/Y (NAND3X0_RVT)                 0.04       4.24 r
+  dut/dp/mac.unit/intadd_1/U29/CO (FADDX1_RVT)         0.09       4.33 r
+  dut/dp/mac.unit/intadd_1/U28/CO (FADDX1_RVT)         0.09       4.42 r
+  dut/dp/mac.unit/intadd_1/U27/CO (FADDX1_RVT)         0.09       4.50 r
+  dut/dp/mac.unit/intadd_1/U26/CO (FADDX1_RVT)         0.09       4.59 r
+  dut/dp/mac.unit/intadd_1/U25/CO (FADDX1_RVT)         0.09       4.68 r
+  dut/dp/mac.unit/intadd_1/U24/CO (FADDX1_RVT)         0.09       4.77 r
+  dut/dp/mac.unit/intadd_1/U23/CO (FADDX1_RVT)         0.09       4.85 r
+  dut/dp/mac.unit/U271/Y (NAND2X0_RVT)                 0.03       4.89 f
+  dut/dp/mac.unit/U168/Y (NAND3X0_RVT)                 0.04       4.93 r
+  dut/dp/mac.unit/U424/Y (NAND2X0_RVT)                 0.03       4.97 f
+  dut/dp/mac.unit/U205/Y (NAND3X0_RVT)                 0.04       5.01 r
+  dut/dp/mac.unit/intadd_1/U20/CO (FADDX1_RVT)         0.09       5.10 r
+  dut/dp/mac.unit/intadd_1/U19/CO (FADDX1_RVT)         0.09       5.19 r
+  dut/dp/mac.unit/intadd_1/U18/CO (FADDX1_RVT)         0.09       5.27 r
+  dut/dp/mac.unit/intadd_1/U17/CO (FADDX1_RVT)         0.09       5.36 r
+  dut/dp/mac.unit/intadd_1/U16/CO (FADDX1_RVT)         0.09       5.45 r
+  dut/dp/mac.unit/intadd_1/U15/CO (FADDX1_RVT)         0.09       5.54 r
+  dut/dp/mac.unit/intadd_1/U14/CO (FADDX1_RVT)         0.09       5.62 r
+  dut/dp/mac.unit/intadd_1/U13/CO (FADDX1_RVT)         0.09       5.71 r
+  dut/dp/mac.unit/U277/Y (NAND2X0_RVT)                 0.03       5.75 f
+  dut/dp/mac.unit/U170/Y (NAND3X0_RVT)                 0.04       5.79 r
+  dut/dp/mac.unit/U406/Y (NAND2X0_RVT)                 0.03       5.83 f
+  dut/dp/mac.unit/U171/Y (NAND3X0_RVT)                 0.04       5.87 r
+  dut/dp/mac.unit/intadd_1/U10/CO (FADDX1_RVT)         0.09       5.96 r
+  dut/dp/mac.unit/U292/Y (NAND2X0_RVT)                 0.03       5.99 f
+  dut/dp/mac.unit/U162/Y (NAND3X0_RVT)                 0.04       6.04 r
+  dut/dp/mac.unit/U420/Y (NAND2X0_RVT)                 0.03       6.07 f
+  dut/dp/mac.unit/U166/Y (NAND3X0_RVT)                 0.04       6.12 r
+  dut/dp/mac.unit/intadd_1/U7/CO (FADDX1_RVT)          0.09       6.20 r
+  dut/dp/mac.unit/intadd_1/U6/CO (FADDX1_RVT)          0.09       6.29 r
+  dut/dp/mac.unit/intadd_1/U5/CO (FADDX1_RVT)          0.09       6.38 r
+  dut/dp/mac.unit/intadd_1/U4/CO (FADDX1_RVT)          0.09       6.47 r
+  dut/dp/mac.unit/U412/Y (XOR3X2_RVT)                  0.06       6.53 r
+  dut/dp/mac.unit/result[60] (xqmac8)                  0.00       6.53 r
+  dut/dp/U157/Y (AO22X1_RVT)                           0.15       6.67 r
+  dut/dp/IEUResultMReg/d[60] (flopenrc_WIDTH64_2)      0.00       6.67 r
+  dut/dp/IEUResultMReg/U12/Y (AO22X1_RVT)              0.15       6.82 r
+  dut/dp/IEUResultMReg/q_reg[60]/D (DFFX1_RVT)         0.01       6.83 r
+  data arrival time                                               6.83
+
+  clock core_clk (rise edge)                           5.00       5.00
+  clock network delay (ideal)                          0.00       5.00
+  dut/dp/IEUResultMReg/q_reg[60]/CLK (DFFX1_RVT)       0.00       5.00 r
+  library setup time                                  -0.03       4.97
+  data required time                                              4.97
+  -----------------------------------------------------------------------
+  data required time                                              4.97
+  data arrival time                                              -6.83
+  -----------------------------------------------------------------------
+  slack (VIOLATED)                                               -1.86
+
+
+1

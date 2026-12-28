@@ -8,8 +8,23 @@ bodies, not application headers. Applications emit encodings through
 
 ## Source changes
 
-Starting with an external [upstream Spike checkout](https://github.com/riscv-software-src/riscv-isa-sim),
-modify four files:
+Use [upstream Spike](https://github.com/riscv-software-src/riscv-isa-sim)
+revision `f2207b5a7dc83a4695b019b8e95080de047a81cc`, the parent of the
+measured custom commit `a80897fc5b7b6c491019b58145338e1678a30366`.
+In a dedicated checkout of that revision, either apply the
+[registration patch](../../patches/spike-xq-registration.patch) and
+install the instruction bodies, or make the equivalent changes below.
+
+~~~sh
+PROJECT_ROOT="$PWD"
+SPIKE_SOURCE="/absolute/path/to/riscv-isa-sim"
+git -C "$SPIKE_SOURCE" submodule update --init --recursive
+git -C "$SPIKE_SOURCE" apply --check "$PROJECT_ROOT/patches/spike-xq-registration.patch"
+git -C "$SPIKE_SOURCE" apply "$PROJECT_ROOT/patches/spike-xq-registration.patch"
+install -m 644 "$PROJECT_ROOT"/src/isa/{xqmac8,xqrequant8}.h "$SPIKE_SOURCE/riscv/insns/"
+~~~
+
+The four changed files are:
 
 | Spike-relative path | Change |
 |---|---|
@@ -18,10 +33,11 @@ modify four files:
 | `riscv/insns/xqmac8.h` | Packed MAC execution body |
 | `riscv/insns/xqrequant8.h` | Requantization execution body |
 
-The recorded custom commit is
-`a80897fc5b7b6c491019b58145338e1678a30366`. This identifies the tested
-local simulator, not a public upstream base. The exact upstream base,
-configure flags, and fresh-checkout reconstruction are not yet verified.
+The reproduction build runs `../configure` in a separate build directory.
+An installation prefix is optional when running the executable directly
+from that directory. Rebuilding from the upstream source and pinned SoftFloat
+submodule reproduced all 140 instruction checks, passed both synthetic
+GEMM tests, and reproduced the four convolution-tile PC histograms exactly.
 
 ### 1. Register encodings
 
@@ -147,8 +163,6 @@ a non-conflicting encoding, register its build entry, implement its body,
 and compare directed/randomized execution with an independent reference
 before integrating kernels.
 
-A guide and execution bodies avoid distributing the large simulator tree,
-but do not establish a reproduced upstream build. Record a retrievable base
-revision and tested build flags. A reachable custom-source commit or small
-patch can supplement this recipe. Local comments, paths, and inaccessible
-commit hashes are not substitutes for distributed source changes.
+The upstream base, registration patch, and execution bodies avoid
+distributing the large simulator tree. The procedure does not rely on
+comments from a local working tree.

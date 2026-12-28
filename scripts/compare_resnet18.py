@@ -9,6 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
+DEFAULT_GRAPH = (
+    Path(__file__).resolve().parents[1] / "model/source/resnet18/graph_report.json"
+)
+
 
 def load_metadata(directory: Path) -> dict:
     path = directory / "validation_metadata.json"
@@ -37,6 +41,7 @@ def main() -> int:
     )
     parser.add_argument("--host-dir", type=Path, required=True)
     parser.add_argument("--ported-dir", type=Path, required=True)
+    parser.add_argument("--graph", type=Path, default=DEFAULT_GRAPH)
     args = parser.parse_args()
 
     host_metadata = load_metadata(args.host_dir)
@@ -47,22 +52,29 @@ def main() -> int:
     ported_tensors = {
         int(tensor["index"]): tensor for tensor in ported_metadata["intermediates"]
     }
+    graph = json.loads(args.graph.read_text(encoding="utf-8"))
+    required = {int(tensor["index"]) for tensor in graph["inputs"]}
+    required.update(int(index) for op in graph["operators"] for index in op["outputs"])
+    if not required:
+        raise SystemExit("No runtime tensors in graph")
+    expected_bytes = {
+        int(tensor["index"]): int(tensor["bytes"]) for tensor in graph["tensors"]
+    }
 
     failures = 0
     compared = 0
     first_failure: tuple[int, int] | None = None
 
-    for tensor_id in sorted(host_tensors):
-        host_record = host_tensors[tensor_id]
-        if not host_record.get("available", False):
-            continue
-        if tensor_id not in ported_tensors:
-            print(f"FAIL tensor {tensor_id}: missing from ported metadata")
+    for tensor_id in sorted(required):
+        host_record = host_tensors.get(tensor_id)
+        ported_record = ported_tensors.get(tensor_id)
+        if not host_record or not host_record.get("available", False):
+            print(f"FAIL tensor {tensor_id}: no host reference")
             failures += 1
             continue
-
-        ported_record = ported_tensors[tensor_id]
-        if not ported_record.get("available", False):
+        if not ported_record or not ported_record.get("available", False):
+            print(f"FAIL tensor {tensor_id}: no ported output")
+            failures += 1
             continue
         host_path = tensor_file(args.host_dir, host_record)
         ported_path = tensor_file(args.ported_dir, ported_record)
@@ -75,9 +87,11 @@ def main() -> int:
         expected = np.fromfile(host_path, dtype=np.int8)
         actual = np.fromfile(ported_path, dtype=np.int8)
         compared += 1
-        if expected.shape != actual.shape:
+        size = expected_bytes[tensor_id]
+        if expected.size != size or actual.size != size:
             print(
-                f"FAIL tensor {tensor_id}: shape {actual.shape} != {expected.shape}"
+                f"FAIL tensor {tensor_id}: graph expects {size} bytes; "
+                f"host={expected.size}, ported={actual.size}"
             )
             failures += 1
             continue
@@ -103,7 +117,7 @@ def main() -> int:
 
     print(
         f"Compared {compared} tensors; "
-        f"mismatching tensors: {failures}"
+        f"failed tensor checks: {failures}"
     )
     if first_failure is not None:
         print(

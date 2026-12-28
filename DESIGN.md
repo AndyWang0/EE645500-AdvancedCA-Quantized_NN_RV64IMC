@@ -119,8 +119,9 @@ Unsupported parameters are not clamped to the custom field range.
 
 ## Software configurations
 
-All modes execute the same static graph, tensors, and non-convolution
-operators in the [executor](src/benchmarks/resnet18_b0_executor.c).
+All modes execute the same static graph and quantization parameters in the
+[executor](src/benchmarks/resnet18_b0_executor.c). Convolution and fully
+connected kernels vary by mode.
 
 | Mode | Selector | Convolution | Requantization |
 |---|---:|---|---|
@@ -132,13 +133,18 @@ operators in the [executor](src/benchmarks/resnet18_b0_executor.c).
 B1/X1/X2 share an always-inlined convolution core behind noinline entry
 points. A single-position contiguous patch is reused across output channels.
 Channel correction terms are hoisted. X1/X2 pack activations once per output
-position; weights are packed at runtime. Scratch storage is at most 15,360
+position; weights are packed at runtime or loaded from the optional offline
+packed table. Scratch storage is at most 15,360
 bytes, with reduction capacity 4,608 and channel capacity 512. Larger shapes
 fall back to B0. Static scratch makes this implementation non-reentrant.
 
-Fully connected MACs and convolution tails remain scalar in every model mode.
-X2 also accelerates eligible fully connected requantization. The independent
-synthetic GEMM exercises packed MACs in both X1 and X2.
+The fully connected layer is scalar in B0/B1. In X1/X2 it packs the input
+vector once into the shared scratch, then applies `xqmac8` to contiguous OI
+weight groups. The offline option uses the same per-operator descriptors as
+convolution; the original bytes handle tails and unsupported shapes. Bias
+and symmetric-weight zero-point correction are unchanged. X1 requantizes
+in software; X2 uses `xqrequant8` where representable and retains the wide
+scalar fallback. The independent synthetic GEMM is unchanged.
 
 ## Compiler interface and verification
 
@@ -172,4 +178,11 @@ The ISA reduces arithmetic instructions but does not remove memory traffic
 or packing. Per-channel explicit parameters avoid hidden state but require
 parameter preparation. A 64-bit accumulator avoids special accumulator
 registers but introduces a read-modify-write dependency. RTL hazard logic,
-latency, area, and critical-path cost require separate hardware evaluation.
+latency, area, and critical-path cost are reported in
+[EXPERIMENTS.md](EXPERIMENTS.md). Both custom units use the ordinary
+execute and writeback stages. The MAC reads and saves old `rd` in the
+first decode phase, then uses the existing ports for `rs1` and `rs2`.
+The register file and five-stage pipeline are unchanged. The requantizer
+uses the standard two-source operand path. See the
+[CV-Wally integration guide](docs/xqmac8_cvw_integration_2stage.md) for
+accumulator forwarding, stalls, and verification.

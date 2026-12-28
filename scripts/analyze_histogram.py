@@ -144,10 +144,10 @@ def workload_metrics(graph_path):
         weights = op["input_tensors"][1]["shape"]
         outputs = math.prod(op["output_tensors"][0]["shape"])
         reduction = math.prod(weights[1:])
+        packed_macs += outputs * (reduction // 8)
         if op["operator"] == "CONV_2D":
             conv_macs += outputs * reduction
             conv_outputs += outputs
-            packed_macs += outputs * (reduction // 8)
         else:
             fc_macs += outputs * reduction
             fc_outputs += outputs
@@ -194,6 +194,7 @@ def analyze(histogram, disassembly, output, graph=DEFAULT_GRAPH, mode=None):
         ("b1_convolution_kernel", "conv2d_b1", "convolution"),
         ("custom_convolution_kernel", "conv2d_custom", "convolution"),
         ("fully_connected_kernel", "fully_connected_scalar", "fully_connected"),
+        ("custom_fully_connected_kernel", "fully_connected_custom", "fully_connected"),
     ):
         ranges = function_ranges(name, symbols, instructions)
         if not ranges:

@@ -1,0 +1,39 @@
+Chronologic VCS simulator copyright 1991-2022
+Contains Synopsys proprietary information.
+Compiler version T-2022.06_Full64; Runtime version T-2022.06_Full64;  Dec 23 07:57 2026
+Running 1 test
+sh: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8)
+Cnt[ 0] =      45 Mcycle
+Cnt[ 1] =       0 ------
+Cnt[ 2] =      11 InstRet
+Cnt[ 3] =       0 Br Count
+Cnt[ 4] =       1 Jump Not Return
+Cnt[ 5] =       0 Return
+Cnt[ 6] =       1 BP Wrong
+Cnt[ 7] =       0 BP Dir Wrong
+Cnt[ 8] =       1 BP Target Wrong
+Cnt[ 9] =       0 RAS Wrong
+Cnt[10] =       1 Instr Class Wrong
+Cnt[11] =       0 Load Stall
+Cnt[12] =       0 Store Stall
+Cnt[13] =       0 D Cache Access
+Cnt[14] =       0 D Cache Miss
+Cnt[15] =       2 D Cache Cycles
+Cnt[16] =      21 I Cache Access
+Cnt[17] =       2 I Cache Miss
+Cnt[18] =      20 I Cache Cycles
+Cnt[19] =       1 CSR Write
+Cnt[20] =       0 FenceI
+Cnt[21] =       0 SFenceVMA
+Cnt[22] =       0 Interrupt
+Cnt[23] =       0 Exception
+Cnt[24] =       0 Divide Cycles
+  Error on test /home/m112/m112062333/ee6455-final/bench-x2/requant_disabled: tohost = 3 (test exit code 1)
+/home/m112/m112062333/ee6455-final/bench-x2/requant_disabled failed. :(
+FAIL:           1 test programs had errors
+$finish called from file "/home/m112/m112062333/ee6455-final/cvw-x2/testbench/testbench.sv", line 380.
+$finish at simulation time                  690
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 690
+CPU Time:      0.490 seconds;       Data structure size: 128.6Mb
+Wed Dec 23 07:57:23 2026

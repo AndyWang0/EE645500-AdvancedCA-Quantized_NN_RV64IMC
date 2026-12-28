@@ -1,0 +1,13 @@
+/home/andy/EE645500-AdvancedCA-Quantized_NN_RV64IMC/build/resnet18_b0.elf  :
+section                 size         addr
+.text                   9148   2147483648
+.rodata             11917440   2147492800
+.data                   4568   2159410240
+.tohost                   16   2159414808
+.bss                 5126104   2159414824
+.sbss                      8   2164540928
+.riscv.attributes         38            0
+.comment                  15            0
+Total               17057337
+
+

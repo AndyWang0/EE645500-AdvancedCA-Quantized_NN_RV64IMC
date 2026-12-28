@@ -1,0 +1,13 @@
+Chronologic VCS simulator copyright 1991-2022
+Contains Synopsys proprietary information.
+Compiler version T-2022.06_Full64; Runtime version T-2022.06_Full64;  Dec 23 01:11 2026
+Running 1 test
+  Error on test /home/m112/m112062333/xqmac8-cvw.w9kaU7/mac: tohost = 3 (test exit code 1)
+/home/m112/m112062333/xqmac8-cvw.w9kaU7/mac failed. :(
+FAIL:           1 test programs had errors
+$finish called from file "/home/m112/m112062333/cvw-xqmac8/testbench/testbench.sv", line 380.
+$finish at simulation time                  790
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 790
+CPU Time:      0.500 seconds;       Data structure size: 128.6Mb
+Wed Dec 23 01:12:01 2026

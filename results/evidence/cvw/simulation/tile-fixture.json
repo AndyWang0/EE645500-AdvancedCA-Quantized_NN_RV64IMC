@@ -1,0 +1,28 @@
+{
+  "model_sha256": "8fea1acb62829e120b4953b6fbf0f842e0032909254f51c2d989703b66534683",
+  "seed": 20261104,
+  "operator": 5,
+  "input_tile": [
+    7,
+    7,
+    6,
+    6,
+    64
+  ],
+  "output_tile": [
+    8,
+    8,
+    4,
+    4,
+    64
+  ],
+  "outputs": 1024,
+  "logical_macs": 589824,
+  "fixture_sha256": "32bd4f1835a1516b6027e1b249037b9bc3cb6a25c400f03c0c8eb67056d62f7e",
+  "reference_sha256": {
+    "build/cvw-tile-reference/validation_metadata.json": "a27909d254c56c20962db98efd489b5bfd16483f8f010a37befe472d68e053e7",
+    "build/cvw-tile-reference/input_0.bin": "5ce8fafb521d1c0eba447b8cb99a7032073e9b8884eeb1e061e63eae6e4bc310",
+    "build/cvw-tile-reference/intermediate/tensor_83.bin": "b2bfe1a379c819713cc02b58b6aaa05e81b43a6c7b82eb929683a7b275137fbd",
+    "build/cvw-tile-reference/intermediate/tensor_66.bin": "e9adbe2f4eec04ff29aaed14821cf0b080519aba5188705108bc42d4a1e21408"
+  }
+}

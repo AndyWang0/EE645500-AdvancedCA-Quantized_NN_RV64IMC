@@ -1,0 +1,80 @@
+ 
+****************************************
+Report : area
+Design : ieuwrapper
+Version: X-2025.06
+Date   : Wed Dec 23 08:10:39 2026
+****************************************
+
+Library(s) Used:
+
+    saed32rvt_tt1p05v25c (File: /usr/cadtool/ee6455/SAED32_EDK/lib/stdcell_rvt/db_nldm/saed32rvt_tt1p05v25c.db)
+
+Number of ports:                         7677
+Number of nets:                         21268
+Number of cells:                        14475
+Number of combinational cells:          11861
+Number of sequential cells:              2567
+Number of macros/black boxes:               0
+Number of buf/inv:                       1405
+Number of references:                       2
+
+Combinational area:              30363.600337
+Buf/Inv area:                     2255.528054
+Noncombinational area:           16967.670572
+Macro/Black Box area:                0.000000
+Net Interconnect area:           20715.719094
+
+Total cell area:                 47331.270909
+Total area:                      68046.990003
+
+Hierarchical area distribution
+------------------------------
+
+                                  Global cell area            Local cell area
+                                  -------------------  ------------------------------ 
+Hierarchical cell                 Absolute    Percent  Combi-      Noncombi-   Black-
+                                  Total       Total    national    national    boxes   Design
+--------------------------------  ----------  -------  ----------  ----------  ------  ------------------
+ieuwrapper                        47331.2709    100.0      7.6243      0.0000  0.0000  ieuwrapper
+dut                               47323.6466    100.0      0.0000      0.0000  0.0000  ieu__171949
+dut/c                              1282.9189      2.7    552.5091      0.0000  0.0000  controller__171949
+dut/c/RdEReg                         56.6741      0.1     22.6188     34.0553  0.0000  flopenrc_WIDTH5_3
+dut/c/RdMReg                         55.9117      0.1     21.8564     34.0553  0.0000  flopenrc_WIDTH5_2
+dut/c/RdWReg                         55.9117      0.1     21.8564     34.0553  0.0000  flopenrc_WIDTH5_0
+dut/c/Rs1EReg                        51.8454      0.1     18.8067     33.0387  0.0000  flopenrc_WIDTH5_5
+dut/c/Rs2EReg                        51.8454      0.1     18.8067     33.0387  0.0000  flopenrc_WIDTH5_4
+dut/c/branchflagmux                   3.8122      0.0      3.8122      0.0000  0.0000  mux2_WIDTH1
+dut/c/controlregD                    12.1989      0.0      5.5912      6.6077  0.0000  flopenrc_WIDTH1_0
+dut/c/controlregE                   248.5528      0.5     76.2432    172.3096  0.0000  flopenrc_WIDTH45
+dut/c/controlregM                   143.0831      0.3     43.9669     99.1162  0.0000  flopenrc_WIDTH25
+dut/c/controlregW                    36.0884      0.1     16.2652     19.8232  0.0000  flopenrc_WIDTH5_1
+dut/c/macSel                         14.4862      0.0      7.3702      7.1160  0.0000  flopenrc_WIDTH1_1
+dut/dp                            46040.7277     97.3    282.3540      0.0000  0.0000  datapath__171949
+dut/dp/IEUResultMReg                603.3379      1.3    179.9340    423.4039  0.0000  flopenrc_WIDTH64_2
+dut/dp/IFResultWReg                 599.0174      1.3    176.1218    422.8956  0.0000  flopenrc_WIDTH64_0
+dut/dp/ImmExtEReg                   601.0506      1.3    178.1549    422.8956  0.0000  flopenrc_WIDTH64_5
+dut/dp/RD1EReg                      599.0174      1.3    176.1218    422.8956  0.0000  flopenrc_WIDTH64_7
+dut/dp/RD2EReg                      599.5257      1.3    176.1218    423.4039  0.0000  flopenrc_WIDTH64_6
+dut/dp/SrcAMReg                     599.0174      1.3    176.1218    422.8956  0.0000  flopenrc_WIDTH64_3
+dut/dp/WriteDataMReg                599.0174      1.3    176.1218    422.8956  0.0000  flopenrc_WIDTH64_1
+dut/dp/altresultmux                 176.8842      0.4    176.8842      0.0000  0.0000  mux2_WIDTH64_1
+dut/dp/alu                         4150.1715      8.8   1845.5937      0.0000  0.0000  alu__171949
+dut/dp/alu/sh                      2304.5778      4.9   2212.5777      0.0000  0.0000  shifter__171949
+dut/dp/alu/sh/genblk1.extendmux      92.0001      0.2     92.0001      0.0000  0.0000  mux3_WIDTH64_0
+dut/dp/comp                         478.2990      1.0    478.2990      0.0000  0.0000  comparator_WIDTH64
+dut/dp/ext                          107.7571      0.2    107.7571      0.0000  0.0000  extend__171949
+dut/dp/faemux                       266.5971      0.6    266.5971      0.0000  0.0000  mux3_WIDTH64_3
+dut/dp/fbemux                       267.6136      0.6    267.6136      0.0000  0.0000  mux3_WIDTH64_2
+dut/dp/ieuresultmux                 177.3925      0.4    177.3925      0.0000  0.0000  mux2_WIDTH64_0
+dut/dp/mac.accMux                   255.6689      0.5    255.6689      0.0000  0.0000  mux3_WIDTH64_1
+dut/dp/mac.accReg                   599.5257      1.3    176.1218    423.4039  0.0000  flopenrc_WIDTH64_4
+dut/dp/mac.unit                    4396.4370      9.3   4396.4370      0.0000  0.0000  xqmac8
+dut/dp/regf                       29872.5945     63.1  16762.8300  13109.7645  0.0000  regfile_64_0_0
+dut/dp/resultmuxW                   455.1719      1.0    455.1719      0.0000  0.0000  mux5_WIDTH64
+dut/dp/srcamux                      177.9008      0.4    177.9008      0.0000  0.0000  mux2_WIDTH64_3
+dut/dp/srcbmux                      176.3759      0.4    176.3759      0.0000  0.0000  mux2_WIDTH64_2
+--------------------------------  ----------  -------  ----------  ----------  ------  ------------------
+Total                                                  30363.6003  16967.6706  0.0000
+
+1

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-SPIKE_BIN="${SPIKE_BIN:-/home/andy/src/riscv-isa-sim/build/spike}"
+SPIKE_BIN="${SPIKE_BIN:-$HOME/src/riscv-isa-sim/build/spike}"
 SPIKE_INSTRUCTIONS="${SPIKE_INSTRUCTIONS:-0}"
 SPIKE_TIMEOUT="${SPIKE_TIMEOUT:-1800}"
 MODE="${1:-0}"
@@ -20,26 +20,29 @@ case "$MODE_NAME" in
     x1) MODE=2 ;;
     x2) MODE=3 ;;
 esac
-mkdir -p build results/raw
+build_dir=${RESNET18_BUILD_DIR:-build}
+results_dir=${RESNET18_RESULTS_DIR:-results}
+mkdir -p "$build_dir" "$results_dir/raw"
 
 python3 scripts/make_input_header.py \
-    model/test_vectors/resnet18/input_0.bin build/resnet18_input.h
+    model/test_vectors/resnet18/input_0.bin "$build_dir/resnet18_input.h"
 python3 scripts/make_tensor_reference_header.py \
     model/test_vectors/resnet18/validation_metadata.json \
-    build/resnet18_reference_tensors.h
+    "$build_dir/resnet18_reference_tensors.h"
 
 riscv64-unknown-elf-gcc \
     -std=c11 -march=rv64imc -mabi=lp64 -mcmodel=medany -O3 \
     -ffreestanding -fno-builtin -Wall -Wextra -Werror \
     -nostdlib -nostartfiles -T src/benchmarks/linker.ld \
     -DRESNET18_EXECUTION_MODE="$MODE" \
-    -I build -I model/exported/resnet18 \
+    -DRESNET18_PREPACK_WEIGHTS="${RESNET18_PREPACK_WEIGHTS:-0}" \
+    -I "$build_dir" -I model/exported/resnet18 \
     src/benchmarks/startup.S \
     src/benchmarks/resnet18_validation_main.c \
     src/benchmarks/resnet18_b0_executor.c \
     model/exported/resnet18/resnet18_graph.c \
     src/kernels/qgemm.c \
-    -o "build/resnet18_${MODE_NAME}_validation.elf"
+    -o "$build_dir/resnet18_${MODE_NAME}_validation.elf"
 
 SPIKE_ARGS=(--isa=RV64IMC)
 if [ "$SPIKE_INSTRUCTIONS" -gt 0 ]; then
@@ -48,13 +51,16 @@ fi
 
 set +e
 timeout "$SPIKE_TIMEOUT" "$SPIKE_BIN" "${SPIKE_ARGS[@]}" \
-    "build/resnet18_${MODE_NAME}_validation.elf" \
-    >"results/raw/resnet18_${MODE_NAME}_validation.stdout" \
-    2>"results/raw/resnet18_${MODE_NAME}_validation.stderr"
+    "$build_dir/resnet18_${MODE_NAME}_validation.elf" \
+    >"$results_dir/raw/resnet18_${MODE_NAME}_validation.stdout" \
+    2>"$results_dir/raw/resnet18_${MODE_NAME}_validation.stderr"
 SPIKE_STATUS=$?
 set -e
 
-if [ "$SPIKE_STATUS" -eq 0 ]; then
+validation_stdout="$results_dir/raw/resnet18_${MODE_NAME}_validation.stdout"
+if [ "$SPIKE_STATUS" -eq 0 ] &&
+    [ "$(grep -cFx 'RESNET18_PASS tensors=38' "$validation_stdout" || true)" -eq 1 ] &&
+    ! grep -q '^RESNET18_FAIL ' "$validation_stdout"; then
     echo "Spike ${MODE_NAME^^} validation passed"
     exit 0
 fi
@@ -64,11 +70,11 @@ if [ "$SPIKE_STATUS" -eq 124 ]; then
     exit 124
 fi
 
-if grep -q '^RESNET18_FAIL ' "results/raw/resnet18_${MODE_NAME}_validation.stdout"; then
-    cat "results/raw/resnet18_${MODE_NAME}_validation.stdout"
+if grep -q '^RESNET18_FAIL ' "$validation_stdout"; then
+    cat "$validation_stdout"
     exit 1
 fi
 
-echo "Spike validation terminated unexpectedly with status $SPIKE_STATUS" >&2
-cat "results/raw/resnet18_${MODE_NAME}_validation.stderr" >&2
+echo "Spike validation did not confirm 38 tensors (status $SPIKE_STATUS)" >&2
+cat "$results_dir/raw/resnet18_${MODE_NAME}_validation.stderr" >&2
 exit 2

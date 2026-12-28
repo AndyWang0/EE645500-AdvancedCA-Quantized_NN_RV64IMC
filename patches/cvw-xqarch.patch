@@ -1,0 +1,265 @@
+diff --git a/src/ebu/ahbcacheinterface.sv b/src/ebu/ahbcacheinterface.sv
+index 03a0aaa..d024a49 100644
+--- a/src/ebu/ahbcacheinterface.sv
++++ b/src/ebu/ahbcacheinterface.sv
+@@ -59,6 +59,7 @@ module ahbcacheinterface import cvw::*; #(
+   // lsu/ifu interface
+   input  logic                   Stall,                  // Core pipeline is stalled
+   input  logic                   Flush,                  // Pipeline stage flush. Prevents bus transaction from starting
++  input  logic                   PrefetchAllowed, StoreSeen,
+   output logic                   BusStall,               // Bus is busy with an in flight memory operation
+   output logic                   BusCommitted);          // Bus is busy with an in flight memory operation and it is not safe to take an interrupt
+ 
+@@ -68,6 +69,10 @@ module ahbcacheinterface import cvw::*; #(
+   logic                   CaptureEn;                                  // Enable updating the Fetch buffer with valid data from HRDATA
+   logic [P.AHBW-1:0]      PreHWDATA;                                  // AHB Address phase write data
+   logic [P.PA_BITS-1:0]   PAdrZero;
++  logic [1:0]            RawCacheRW, RawBusRW;
++  logic                  RawAck, RawSelBusBeat, RawStall, RawFlush, RawCMOZero;
++  logic                  BusIdle, ReadingLine, PrefetchOwnsBus;
++  logic [P.PA_BITS-1:0]  PrefetchAdr, DemandHADDR;
+ 
+   genvar                  index;
+ 
+@@ -80,10 +85,11 @@ module ahbcacheinterface import cvw::*; #(
+   end
+ 
+   assign PAdrZero = BusCMOZero ? {PAdr[P.PA_BITS-1:$clog2(LINELEN/8)], {$clog2(LINELEN/8){1'b0}}} : PAdr;
+-  mux2 #(P.PA_BITS) localadrmux(PAdrZero, CacheBusAdr, Cacheable, LocalHADDR);
++  mux2 #(P.PA_BITS) localadrmux(PAdrZero, CacheBusAdr, Cacheable, DemandHADDR);
++  assign LocalHADDR = PrefetchOwnsBus ? PrefetchAdr : DemandHADDR;
+   assign HADDR = ({{P.PA_BITS-AHBWLOGBWPL{1'b0}}, BeatCount} << $clog2(P.AHBW/8)) + LocalHADDR;
+ 
+-  mux2 #(3) sizemux(.d0(Size), .d1(P.AHBW == 32 ? 3'b010 : 3'b011), .s(Cacheable | BusCMOZero), .y(HSIZE));
++  mux2 #(3) sizemux(.d0(Size), .d1(P.AHBW == 32 ? 3'b010 : 3'b011), .s(Cacheable | BusCMOZero | PrefetchOwnsBus), .y(HSIZE));
+ 
+   // When AHBW is less than LLEN need extra muxes to select the subword from cache's read data.
+   logic [P.AHBW-1:0] CacheReadDataWordAHB;
+@@ -109,8 +115,45 @@ module ahbcacheinterface import cvw::*; #(
+     flopen #(P.AHBW/8) HWSTRBReg(HCLK, HREADY, BusByteMaskM[P.AHBW/8-1:0], HWSTRB);
+   end
+ 
++`ifdef CVW_XQSTREAM
++  if (!READ_ONLY_CACHE && P.XLEN == 64 && P.BURST_EN) begin : xqstreamgen
++    logic Start, Busy, Hit, Serve;
++    logic Issued, Filled, Useful; // optional VCS activity counters
++    xqstream #(P.PA_BITS, LINELEN/8, P.UNCORE_RAM_BASE[P.PA_BITS-1:0],
++               P.UNCORE_RAM_RANGE[P.PA_BITS-1:0]) stream(
++        .clk(HCLK), .reset(~HRESETn), .allowed(PrefetchAllowed), .flush(Flush), .store_seen(StoreSeen),
++        .idle(BusIdle), .hready(HREADY), .raw_ack(RawAck), .raw_reading(ReadingLine),
++        .cache_req(CacheBusRW), .other_bus_req((|BusRW) | BusCMOZero), .demand_addr(CacheBusAdr),
++        .start_prefetch(Start), .busy(Busy), .hit(Hit), .serve(Serve), .prefetch_addr(PrefetchAdr),
++        .issued(Issued), .filled(Filled), .useful(Useful));
++    assign PrefetchOwnsBus = Start | Busy;
++    assign RawCacheRW = Start ? 2'b10 : ((Busy | Hit | Serve) ? '0 : CacheBusRW);
++    assign RawBusRW = PrefetchOwnsBus ? '0 : BusRW;
++    assign RawCMOZero = BusCMOZero & ~PrefetchOwnsBus;
++    assign RawFlush = Flush & ~Busy;
++    assign CacheBusAck = (RawAck & ~Busy) | (Serve & ~Flush);
++    // Do not steer a concurrent demand cache hit to the prefetch beat mux.
++    assign SelBusBeat = RawSelBusBeat & ~PrefetchOwnsBus;
++    assign BusStall = PrefetchOwnsBus ? (|BusRW) | BusCMOZero : RawStall;
++  end else
++`else
++  if (1)
++`endif
++  begin : noxqstream
++    assign PrefetchOwnsBus = 0;
++    assign PrefetchAdr = '0;
++    assign RawCacheRW = CacheBusRW;
++    assign RawBusRW = BusRW;
++    assign RawCMOZero = BusCMOZero;
++    assign RawFlush = Flush;
++    assign CacheBusAck = RawAck;
++    assign SelBusBeat = RawSelBusBeat;
++    assign BusStall = RawStall;
++  end
++
+   buscachefsm #(BeatCountThreshold, AHBWLOGBWPL, READ_ONLY_CACHE, P.BURST_EN) AHBBuscachefsm(
+-    .HCLK, .HRESETn, .Flush, .BusRW, .BusAtomic, .Stall, .BusCommitted, .BusStall, .CaptureEn, .SelBusBeat,
+-    .CacheBusRW, .BusCMOZero, .CacheBusAck, .BeatCount, .BeatCountDelayed,
++    .HCLK, .HRESETn, .Flush(RawFlush), .BusRW(RawBusRW), .BusAtomic, .Stall, .BusCommitted,
++    .BusStall(RawStall), .CaptureEn, .SelBusBeat(RawSelBusBeat), .Idle(BusIdle), .ReadingLine,
++    .CacheBusRW(RawCacheRW), .BusCMOZero(RawCMOZero), .CacheBusAck(RawAck), .BeatCount, .BeatCountDelayed,
+     .HREADY, .HTRANS, .HWRITE, .HBURST);
+ endmodule
+diff --git a/src/ebu/buscachefsm.sv b/src/ebu/buscachefsm.sv
+index 42257b4..ecf85f9 100644
+--- a/src/ebu/buscachefsm.sv
++++ b/src/ebu/buscachefsm.sv
+@@ -34,6 +34,7 @@ module buscachefsm #(
+   input  logic                   BusCMOZero,         // Uncached cbo.zero must write zero to full sized cacheline without going through the cache
+   output logic                   BusStall,           // Bus is busy with an in flight memory operation
+   output logic                   BusCommitted,       // Bus is busy with an in flight memory operation and it is not safe to take an interrupt
++  output logic                   Idle, ReadingLine,
+ 
+   // ahb cache interface locals.
+   output logic                   CaptureEn,          // Enable updating the Fetch buffer with valid data from HRDATA
+@@ -125,6 +126,8 @@ module buscachefsm #(
+                     (CurrState == CACHE_WRITEBACK & (~FinalBeatCount | BusCMOZero));
+ 
+   assign BusCommitted = (CurrState != ADR_PHASE) & ~(READ_ONLY_CACHE & CurrState == MEM3);
++  assign Idle = CurrState == ADR_PHASE;
++  assign ReadingLine = CurrState == CACHE_FETCH;
+ 
+   // AHB bus interface
+   assign HTRANS = (CurrState == ADR_PHASE & HREADY & ((|BusRW) | (|CacheBusRW) | BusCMOZero) & ~Flush) |
+diff --git a/src/ieu/controller.sv b/src/ieu/controller.sv
+index 162ead2..6d2dad2 100644
+--- a/src/ieu/controller.sv
++++ b/src/ieu/controller.sv
+@@ -278,6 +278,11 @@ module controller import cvw::*; #(parameter cvw_t P) (
+                     ControlsD = '0; // legal, register operands, IEU result
+                     ControlsD[`CTRLW-1] = 1'b1; // RegWrite
+                   end
++`ifdef CVW_XQLOOP
++                  else if (P.XLEN == 64 && P.BPRED_TYPE == BP_GSHARE &&
++                           (InstrD & 32'hfff07fff) == 32'h0100200b)
++                    ControlsD = '0; // setup a five-instruction loop; no GPR write
++`endif
+     // RegWrite_ImmSrc_ALUSrc(A_B)_MemRW_ResultSrc_Branch_ALUOp_Jump_ALUResultSrc_BaseW64_CSRRead_Privileged_Fence_MDU_Atomic_CMO_Illegal
+       7'b0000011: if (LFunctD)
+                       ControlsD = `CTRLW'b1_000_01_10_001_0_0_0_0_0_0_0_0_0_00_0_0; // loads
+diff --git a/src/ifu/bpred/bpred.sv b/src/ifu/bpred/bpred.sv
+index 3e8011c..41a445d 100644
+--- a/src/ifu/bpred/bpred.sv
++++ b/src/ifu/bpred/bpred.sv
+@@ -16,6 +16,7 @@
+ 
+ module bpred import cvw::*; #(parameter cvw_t P) (
+   input  logic              clk, reset,
++  input  logic              XqLoopPredE,               // IFU already selected the branch-free loop target
+   input  logic              StallF, StallD, StallE, StallM, StallW,
+   input  logic              FlushD, FlushE, FlushM, FlushW,
+   // Fetch stage
+@@ -156,7 +157,7 @@ module bpred import cvw::*; #(parameter cvw_t P) (
+     // The next instruction is always valid as no other flush would occur at the same time as the branch and not
+     // also flush the branch.  This will change in a superscalar cpu.
+     // branch is wrong only if the PC does not match and both the Decode and Fetch stages have valid instructions.
+-    assign BPWrongE = (PCCorrectE != PCD) & InstrValidE & InstrValidD;
++    assign BPWrongE = (PCCorrectE != PCD) & InstrValidE & InstrValidD & ~XqLoopPredE;
+ 
+     // Output the predicted PC or corrected PC on misprediction.
+     assign BPPCSrcF = (BPBranchF & BPDirF[1]) | BPJumpF;
+diff --git a/src/ifu/ifu.sv b/src/ifu/ifu.sv
+index e5c1ec5..7d116f6 100644
+--- a/src/ifu/ifu.sv
++++ b/src/ifu/ifu.sv
+@@ -40,6 +40,7 @@ module ifu import cvw::*; #(parameter cvw_t P) (
+   input  logic                     PCSrcE,                                   // Execution stage branch is taken
+   input  logic [P.XLEN-1:0]        IEUAdrE,                                  // The branch/jump target address
+   input  logic [P.XLEN-1:0]        IEUAdrM,                                  // The branch/jump target address
++  input  logic [P.XLEN-1:0]        ForwardedSrcAE,                           // loop setup iteration count
+   output logic [P.XLEN-1:0]        PCE,                                      // Execution stage instruction address
+   output logic                     BPWrongE,                                 // Prediction is wrong
+   output logic                     BPRedirectD,                              // Decode-stage predictor redirects fetch; flush the instruction in Fetch
+@@ -301,6 +302,7 @@ module ifu import cvw::*; #(parameter cvw_t P) (
+ 
+       ahbcacheinterface #(P, BEATSPERLINE, AHBWLOGBWPL, LINELEN, LLENPOVERAHBW, 1)
+       ahbcacheinterface(.HCLK(clk), .HRESETn(~reset),
++            .PrefetchAllowed(1'b0), .StoreSeen(1'b0),
+             .HRDATA,
+             .Flush(FlushD), .CacheBusRW, .BusCMOZero(1'b0), .HSIZE(IFUHSIZE), .HBURST(IFUHBURST), .HTRANS(IFUHTRANS), .HWSTRB(),
+             .Size(AHBWSIZE), .HADDR(IFUHADDR), .HREADY(IFUHREADY), .HWRITE(IFUHWRITE), .CacheBusAdr(ICacheBusAdr),
+@@ -355,9 +357,51 @@ module ifu import cvw::*; #(parameter cvw_t P) (
+   // PCNextF logic
+   ////////////////////////////////////////////////////////////////////////////////////////////////
+ 
++  logic XqLoopRedirectF, XqLoopPredE;
++  logic [P.XLEN-1:0] LoopCandidateF;
++`ifdef CVW_XQLOOP
++  if (P.XLEN == 64 && P.BPRED_TYPE == BP_GSHARE) begin : xqloop
++    logic [P.XLEN-1:0] LoopStart, LoopEnd, Remaining;
++    logic LoopPredD, SetupE, EndE;
++    logic LoopRepeatE; // visibility for the optional testbench counters
++    assign SetupE = (InstrE & 32'hfff07fff) == 32'h0100200b;
++    assign EndE = Remaining != 0 && PCE == LoopEnd;
++    assign LoopRepeatE = EndE && Remaining > 1 && InstrValidE && !StallE && !FlushM;
++    assign XqLoopRedirectF = Remaining > 1 && (PCF == LoopEnd) && !BPWrongE;
++    assign LoopCandidateF = XqLoopRedirectF ? LoopStart : PC1NextF;
++    flopenrc #(1) loopPredD(clk, reset, FlushD, ~StallD, XqLoopRedirectF, LoopPredD);
++    flopenrc #(1) loopPredE(clk, reset, FlushE, ~StallE, LoopPredD, XqLoopPredE);
++
++    always_ff @(posedge clk) begin
++      if (reset) begin
++        LoopStart <= '0;
++        LoopEnd <= '0;
++        Remaining <= '0;
++      end else if (TrapM || RetM || CSRWriteFenceM) begin
++        Remaining <= '0;
++      end else if (InstrValidE && !StallE && !FlushM) begin
++        if (SetupE) begin
++          LoopStart <= PCE + 'd4;
++          LoopEnd <= PCE + 'd20;
++          Remaining <= ForwardedSrcAE;
++        end else if (EndE) begin
++          Remaining <= Remaining - 1'b1;
++        end
++      end
++    end
++  end else
++`else
++  if (1)
++`endif
++  begin : noxqloop
++    assign XqLoopRedirectF = 1'b0;
++    assign XqLoopPredE = 1'b0;
++    assign LoopCandidateF = PC1NextF;
++  end
++
+   if (P.ZICSR_SUPPORTED | P.ZIFENCEI_SUPPORTED)
+-    mux2 #(P.XLEN) pcmux2(.d0(PC1NextF), .d1(NextValidPCE), .s(CSRWriteFenceM), .y(PC2NextF));
+-  else assign PC2NextF = PC1NextF;
++    mux2 #(P.XLEN) pcmux2(.d0(LoopCandidateF), .d1(NextValidPCE), .s(CSRWriteFenceM), .y(PC2NextF));
++  else assign PC2NextF = LoopCandidateF;
+ 
+   mux3 #(P.XLEN) pcmux3(PC2NextF, EPCM, TrapVectorM, {TrapM, RetM}, UnalignedPCNextF);
+   mux2 #(P.XLEN) pcresetmux({UnalignedPCNextF[P.XLEN-1:1], 1'b0}, P.RESET_VECTOR[P.XLEN-1:0], reset, PCNextF);
+@@ -383,7 +427,7 @@ module ifu import cvw::*; #(parameter cvw_t P) (
+   // Branch and Jump Predictor
+   ////////////////////////////////////////////////////////////////////////////////////////////////
+   if (P.BPRED_SUPPORTED) begin : bpred
+-    bpred #(P) bpred(.clk, .reset,
++    bpred #(P) bpred(.clk, .reset, .XqLoopPredE,
+                 .StallF, .StallD, .StallE, .StallM, .StallW,
+                 .FlushD, .FlushE, .FlushM, .FlushW, .InstrValidD, .InstrValidE,
+                 .BranchD, .BranchE, .JumpD, .JumpE,
+diff --git a/src/lsu/lsu.sv b/src/lsu/lsu.sv
+index 24f69f9..6073da9 100644
+--- a/src/lsu/lsu.sv
++++ b/src/lsu/lsu.sv
+@@ -350,6 +350,13 @@ module lsu import cvw::*; #(parameter cvw_t P) (
+       assign CacheRWM = (CacheableM & ~SelDTIM & ~HoldAccessM) ? LSURWM : '0;
+       assign FlushDCache = FlushDCacheM & ~SelHPTW;
+ 
++      logic PrefetchAllowed;
++      always_comb begin
++        PrefetchAllowed = PrivilegeModeW == 2'b11 && !STATUS_MPRV && !SelHPTW;
++        for (int region = 0; region < P.PMP_ENTRIES; region++)
++          PrefetchAllowed &= PMPCFG_ARRAY_REGW[region][4:3] == 0;
++      end
++
+       localparam                     LINEBYTELEN = P.DCACHE_LINELENINBITS/8;              // Line length in bytes
+       localparam                     OFFSETLEN = $clog2(LINEBYTELEN);                     // Number of bits in offset field
+       localparam                     SETLEN = $clog2(P.DCACHE_WAYSIZEINBYTES*8/LINELEN);  // Number of set bits
+@@ -376,6 +383,7 @@ module lsu import cvw::*; #(parameter cvw_t P) (
+         .Size(LSUSizeM), .HADDR(LSUHADDR), .CacheBusAdr(DCacheBusAdr), .CacheBusRW, .BusAtomic, .BusCMOZero, .CacheableOrFlushCacheM,
+         .CacheBusAck(DCacheBusAck), .FetchBuffer, .PAdr(PAdrM),
+         .Cacheable(CacheableOrFlushCacheM), .BusRW, .Stall(GatedStallW),
++        .PrefetchAllowed(PrefetchAllowed & ~FlushDCacheM & ~(|CMOpM)), .StoreSeen(MemRWM[0]),
+         .BusStall(LSUBusStallM), .BusCommitted(BusCommittedM));
+ 
+       mux3 #(P.LLEN) UnCachedDataMux(.d0(DCacheReadDataWordSpillM), .d1({LLENPOVERAHBW{FetchBuffer[P.XLEN-1:0]}}),
+diff --git a/src/wally/wallypipelinedcore.sv b/src/wally/wallypipelinedcore.sv
+index 3c85da8..a56b12c 100644
+--- a/src/wally/wallypipelinedcore.sv
++++ b/src/wally/wallypipelinedcore.sv
+@@ -171,7 +171,7 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+     .IFUStallF, .IFUHBURST, .IFUHTRANS, .IFUHSIZE, .IFUHREADY, .IFUHWRITE,
+     .ICacheAccess, .ICacheMiss,
+     // Execute
+-    .PCLinkE, .PCSrcE, .IEUAdrE, .IEUAdrM, .PCE, .BPWrongE, .BPRedirectD, .BPWrongM,
++    .PCLinkE, .PCSrcE, .IEUAdrE, .IEUAdrM, .ForwardedSrcAE, .PCE, .BPWrongE, .BPRedirectD, .BPWrongM,
+     // Mem
+     .CommittedF, .EPCM, .TrapVectorM, .RetM, .TrapM, .InvalidateICacheM, .CSRWriteFenceM,
+     .InstrD, .InstrM, .InstrOrigM, .PCM, .PCSpillM, .IClassM, .BPDirWrongM,

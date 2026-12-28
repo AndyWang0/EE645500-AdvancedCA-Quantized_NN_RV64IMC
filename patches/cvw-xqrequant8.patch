@@ -1,0 +1,109 @@
+diff --git a/src/ieu/controller.sv b/src/ieu/controller.sv
+index 0b5698d..162ead2 100644
+--- a/src/ieu/controller.sv
++++ b/src/ieu/controller.sv
+@@ -61,6 +61,7 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   output logic [1:0]  ForwardAE, ForwardBE,    // Select signals for forwarding multiplexers
+   output logic        MacReadAccD, MacCaptureAccD, MacForwardAccWD,
+   output logic        XqmacE,
++  output logic        XqrequantE,
+   // Memory stage control signals
+   input  logic        StallM, FlushM,          // Stall, flush Memory stage
+   output logic [1:0]  MemRWE,                  // Mem read/write: MemRWE[1] = 1 for read, MemRWE[0] = 1 for write
+@@ -236,6 +237,15 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   end
+ 
+   logic XqmacD, MacValidD, MacAccValidD, MacAccPendingD, MacIssueD;
++  logic XqrequantD;
++`ifdef CVW_XQREQUANT8
++  assign XqrequantD = (P.XLEN == 64) &&
++                      ((InstrD & 32'hfe00707f) == 32'h0200000b);
++`else
++  assign XqrequantD = 1'b0;
++`endif
++  flopenrc #(1) requantSel(clk, reset, FlushE, ~StallE,
++                          XqrequantD & InstrValidD & ~IllegalIEUFPUInstrD, XqrequantE);
+ `ifdef CVW_XQMAC8
+   assign XqmacD = (P.XLEN == 64) &&
+                   ((InstrD & 32'hfe00707f) == 32'h0000000b);
+@@ -264,7 +274,7 @@ module controller import cvw::*; #(parameter cvw_t P) (
+   always_comb begin
+     ControlsD = `CTRLW'b0_000_00_00_000_0_0_0_0_0_0_0_0_0_00_0_1; // default: Illegal instruction
+     case(OpD)
+-      7'b0001011: if (XqmacD) begin
++      7'b0001011: if (XqmacD || XqrequantD) begin
+                     ControlsD = '0; // legal, register operands, IEU result
+                     ControlsD[`CTRLW-1] = 1'b1; // RegWrite
+                   end
+diff --git a/src/ieu/datapath.sv b/src/ieu/datapath.sv
+index fb326b4..9ff9681 100644
+--- a/src/ieu/datapath.sv
++++ b/src/ieu/datapath.sv
+@@ -31,6 +31,7 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+   input  logic [1:0]        ForwardAE, ForwardBE,    // Forward ALU operands from later stages
+   input  logic              MacReadAccD, MacCaptureAccD, MacForwardAccWD,
+   input  logic              XqmacE,
++  input  logic              XqrequantE,
+   input  logic              W64E, UW64E,             // W64/.uw-type instruction
+   input  logic              SubArithE,               // Subtraction or arithmetic shift
+   input  logic              ALUSrcAE, ALUSrcBE,      // ALU operands
+@@ -90,7 +91,7 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+ `else
+   localparam bit HasMAC = 1'b0;
+ `endif
+-  logic [P.XLEN-1:0] NormalResultE;
++  logic [P.XLEN-1:0] NormalResultE, MacOrNormalE;
+   logic [4:0] ReadAddr1D;
+   assign ReadAddr1D = MacReadAccD ? InstrD[11:7] : Rs1D;
+   regfile #(P.XLEN, P.E_SUPPORTED, P.LATCH_BASED_REGISTERFILE)
+@@ -121,8 +122,17 @@ module datapath import cvw::*; #(parameter cvw_t P) (
+     flopenrc #(64) accReg(clk, reset, FlushE, ~StallE, SavedAccD, AccE);
+     xqmac8 unit(.acc(AccE), .a(ForwardedSrcAE),
+                 .w(ForwardedSrcBE), .result(MacResultE));
+-    assign IEUResultE = XqmacE ? MacResultE : NormalResultE;
+-  end else assign IEUResultE = NormalResultE;
++    assign MacOrNormalE = XqmacE ? MacResultE : NormalResultE;
++  end else assign MacOrNormalE = NormalResultE;
++`ifdef CVW_XQREQUANT8
++  if (P.XLEN == 64) begin : requant
++    logic [63:0] RequantResultE;
++    xqrequant8 unit(.accumulator(ForwardedSrcAE), .params(ForwardedSrcBE),
++                    .result(RequantResultE));
++    assign IEUResultE = XqrequantE ? RequantResultE : MacOrNormalE;
++  end else
++`endif
++  assign IEUResultE = MacOrNormalE;
+ 
+   // Memory stage pipeline register
+   flopenrc #(P.XLEN) SrcAMReg(clk, reset, FlushM, ~StallM, SrcAE, SrcAM);
+diff --git a/src/ieu/ieu.sv b/src/ieu/ieu.sv
+index aaeb5ec..2d74c15 100644
+--- a/src/ieu/ieu.sv
++++ b/src/ieu/ieu.sv
+@@ -87,7 +87,7 @@ module ieu import cvw::*; #(parameter cvw_t P) (
+   logic [6:0] Funct7E;
+ 
+   // Forwarding signals
+-  logic XqmacE;
++  logic XqmacE, XqrequantE;
+   logic       MacReadAccD, MacCaptureAccD, MacForwardAccWD;
+   logic [4:0] Rs1D, Rs2D;
+   logic [4:0] Rs2E;                                           // Source registers
+@@ -98,7 +98,7 @@ module ieu import cvw::*; #(parameter cvw_t P) (
+   logic [1:0] CZeroE;                                         // {czero.nez, czero.eqz} instructions active
+ 
+   controller #(P) c(
+-    .XqmacE, .MacReadAccD, .MacCaptureAccD, .MacForwardAccWD,
++    .XqmacE, .XqrequantE, .MacReadAccD, .MacCaptureAccD, .MacForwardAccWD,
+     .clk, .reset, .StallD, .FlushD, .InstrD, .STATUS_FS, .ENVCFG_CBE, .ImmSrcD,
+     .IllegalIEUFPUInstrD, .IllegalBaseInstrD,
+     .StructuralStallD, .LoadStallD, .StoreStallD, .Rs1D, .Rs2D, .Rs2E,
+@@ -113,7 +113,7 @@ module ieu import cvw::*; #(parameter cvw_t P) (
+     .RdW, .RdE, .RdM);
+ 
+   datapath #(P) dp(
+-    .XqmacE, .MacReadAccD, .MacCaptureAccD, .MacForwardAccWD,
++    .XqmacE, .XqrequantE, .MacReadAccD, .MacCaptureAccD, .MacForwardAccWD,
+     .clk, .reset, .ImmSrcD, .InstrD, .Rs1D, .Rs2D, .Rs2E, .StallE, .FlushE, .ForwardAE, .ForwardBE, .W64E, .UW64E, .SubArithE,
+     .Funct3E, .Funct7E, .ALUSrcAE, .ALUSrcBE, .ALUResultSrcE, .ALUSelectE, .JumpE, .BranchSignedE,
+     .PCE, .PCLinkE, .FlagsE, .IEUAdrE, .ForwardedSrcAE, .ForwardedSrcBE, .BSelectE, .ZBBSelectE, .BALUControlE, .BMUActiveE, .CZeroE,

@@ -1,0 +1,17 @@
+{
+  "mode": "b1",
+  "completed_at_utc": "2026-12-23T00:27:01.995726+00:00",
+  "spike_bin": "/home/andy/EE645500-AdvancedCA-Quantized_NN_RV64IMC/build/spike-repro.Rvfs4s/build/spike",
+  "spike_args": [
+    "--isa=RV64IMC",
+    "-g"
+  ],
+  "compiler": "riscv64-unknown-elf-gcc () 10.2.0",
+  "elf_sha256": "d04b3fb471b1179747c466b950e10294b70cbd1af121e6f5119a69b06c599168",
+  "spike_sha256": "5defbca79d54534740e47e61ea4ce1238614f95eceb23022f7dba28f76d8197d",
+  "histogram_sha256": "1d898d5ce66c0204d273e6f9527ac9f2f1a18d4b8767ca6b90d57740fc977376",
+  "disassembly_sha256": "49b4cb272b42b83f84d42b7979647083f36451a3721b9b86eba07790e2cbae24",
+  "executor_sha256": "b687804a9d61421ca3efca1181f265a0397e81eb69349895eeaca13f04383c0e",
+  "analyzer_sha256": "588ab4c223abd5bf15f5be6865c949d545644813a773e0ed6a25c69fa3b40ca7",
+  "graph_sha256": "04b35a232e9824129b7032ae5e5caef6c544fdf1757944bee64288fad3dd4ede"
+}

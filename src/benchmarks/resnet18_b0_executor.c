@@ -12,6 +12,54 @@
 #include "../kernels/xq_ops.h"
 #endif
 
+#if defined(__riscv) && (__riscv_xlen == 64) && RESNET18_EXECUTION_MODE >= 2 && RESNET18_PREPACK_WEIGHTS
+#include "../../model/exported/resnet18/resnet18_packed_weights.h"
+#define RESNET18_USE_PREPACKED 1
+
+static inline const uint64_t *packed_weights_for(uint32_t op, uint32_t channels,
+                                                 uint32_t reduction)
+{
+    if (op >= sizeof resnet18_packed_weights / sizeof resnet18_packed_weights[0])
+        return 0;
+    const resnet18_packed_weights_t *packed = &resnet18_packed_weights[op];
+    if (packed->channels != channels || packed->reduction != reduction ||
+        packed->words_per_channel != reduction / 8U)
+        return 0;
+    return packed->words;
+}
+#endif
+
+#if defined(RESNET18_USE_PREPACKED) && defined(RESNET18_ARCH_EVAL)
+// Keep the instructions doing work identical in the hardware-loop and
+// explicit-counter controls. The setup encoding describes a 5-word body.
+static inline __attribute__((always_inline)) int64_t packed_dot_arch(
+    int64_t acc, const uint64_t *a, const uint64_t *w, uint32_t groups)
+{
+    uint64_t a_word, w_word;
+    if (!groups)
+        return acc;
+    __asm__ volatile (
+        ".option push\n\t.option norvc\n\t"
+#ifdef RESNET18_HWLOOP
+        ".insn i 0x0b, 2, x0, %[groups], 16\n\t"
+#endif
+        "1: ld %[a_word], 0(%[a])\n\t"
+        "ld %[w_word], 0(%[w])\n\t"
+        "addi %[a], %[a], 8\n\t"
+        "addi %[w], %[w], 8\n\t"
+        ".insn r 0x0b, 0, 0, %[acc], %[a_word], %[w_word]\n\t"
+#ifndef RESNET18_HWLOOP
+        "addi %[groups], %[groups], -1\n\t"
+        "bnez %[groups], 1b\n\t"
+#endif
+        ".option pop"
+        : [acc] "+&r" (acc), [a] "+&r" (a), [w] "+&r" (w),
+          [groups] "+&r" (groups), [a_word] "=&r" (a_word), [w_word] "=&r" (w_word)
+        : : "memory");
+    return acc;
+}
+#endif
+
 static int8_t requantize_channel(uint32_t op, uint32_t channel,
                                  int64_t accumulator);
 static int32_t weight_sum(uint32_t op, uint32_t channel);
@@ -29,14 +77,14 @@ static int8_t requantize_fixed(int64_t accumulator, int32_t multiplier,
     return requantize_reference(accumulator, multiplier, shift, zero_point);
 }
 
-static int32_t round_divide(int64_t value, int64_t divisor)
+static int64_t round_divide(int64_t value, int64_t divisor)
 {
     int64_t magnitude = value < 0 ? -value : value;
     int64_t rounded = (magnitude + divisor / 2) / divisor;
-    return (int32_t)(value < 0 ? -rounded : rounded);
+    return value < 0 ? -rounded : rounded;
 }
 
-static int8_t clamp_int8_value(int32_t value)
+static int8_t clamp_int8_value(int64_t value)
 {
     if (value > 127)
         return 127;
@@ -319,6 +367,10 @@ static inline __attribute__((always_inline)) void conv2d_optimized(
 
     reduction = (uint32_t)reduction_wide;
     grouped_reduction = reduction & ~7U;
+#ifdef RESNET18_USE_PREPACKED
+    const uint64_t *packed_weights = use_custom ?
+        packed_weights_for(op, output_channels, reduction) : 0;
+#endif
     pad_y = (output_height - 1U) * stride + kernel_height > height ?
         (output_height - 1U) * stride + kernel_height - height : 0;
     pad_x = (output_width - 1U) * stride + kernel_width > width ?
@@ -394,6 +446,9 @@ static inline __attribute__((always_inline)) void conv2d_optimized(
 #endif
 
             const int8_t *channel_weights = weights;
+#ifdef RESNET18_USE_PREPACKED
+            const uint64_t *packed_channel = packed_weights;
+#endif
             int8_t *output_cursor =
                 output + (oy * output_width + ox) * output_channels;
             for (uint32_t oc = 0; oc < output_channels; ++oc) {
@@ -401,13 +456,32 @@ static inline __attribute__((always_inline)) void conv2d_optimized(
                 uint32_t k = 0;
 #if defined(__riscv) && (__riscv_xlen == 64)
                 if (use_custom) {
-                    for (; k < grouped_reduction; k += 8U) {
-                        uint64_t packed_weights =
-                            xq_pack_i8(channel_weights + k, 8U, 1U);
-                        accumulator = xqmac8_emit(
-                            accumulator, conv2d_packed_patch[k / 8U],
-                            packed_weights);
+#ifdef RESNET18_USE_PREPACKED
+                    if (packed_channel) {
+#ifdef RESNET18_ARCH_EVAL
+                        accumulator = packed_dot_arch(accumulator, conv2d_packed_patch,
+                                                      packed_channel, grouped_reduction / 8U);
+                        packed_channel += grouped_reduction / 8U;
+                        k = grouped_reduction;
+#else
+                        for (; k < grouped_reduction; k += 8U) {
+                            accumulator = xqmac8_emit(
+                                accumulator, conv2d_packed_patch[k / 8U],
+                                *packed_channel++);
+                        }
+#endif
+                    } else {
+#endif
+                        for (; k < grouped_reduction; k += 8U) {
+                            uint64_t runtime_weights =
+                                xq_pack_i8(channel_weights + k, 8U, 1U);
+                            accumulator = xqmac8_emit(
+                                accumulator, conv2d_packed_patch[k / 8U],
+                                runtime_weights);
+                        }
+#ifdef RESNET18_USE_PREPACKED
                     }
+#endif
                 } else
 #endif
                 {
@@ -467,6 +541,56 @@ static __attribute__((noinline)) void conv2d_custom(
                      input_channels, output_height, output_width,
                      output_channels, kernel_height, kernel_width,
                      stride, input_zero_point, 1);
+}
+
+static __attribute__((noinline)) void fully_connected_custom(
+    uint32_t op, const int8_t *input, const int8_t *weights,
+    const int32_t *bias, int8_t *output, uint32_t input_size,
+    uint32_t output_size, int32_t input_zp, int32_t output_zp)
+{
+    if (input_size > CONV2D_PATCH_CAPACITY) {
+        fully_connected_scalar(op, input, weights, bias, output, input_size,
+                               output_size, input_zp, output_zp);
+        return;
+    }
+
+    const uint32_t grouped = input_size & ~7U;
+    // Convolution and FC execute sequentially and can share this scratch.
+    for (uint32_t k = 0; k < grouped; k += 8U)
+        conv2d_packed_patch[k / 8U] = xq_pack_i8(input + k, 8U, 1U);
+#ifdef RESNET18_USE_PREPACKED
+    const uint64_t *packed = packed_weights_for(op, output_size, input_size);
+#endif
+    const int apply_relu = resnet18_operators[op].fused_activation == 1;
+    for (uint32_t oc = 0; oc < output_size; ++oc) {
+        int64_t accumulator = bias[oc];
+        uint32_t k = 0;
+#ifdef RESNET18_USE_PREPACKED
+        if (packed) {
+#ifdef RESNET18_ARCH_EVAL
+            accumulator = packed_dot_arch(accumulator, conv2d_packed_patch, packed, grouped / 8U);
+            packed += grouped / 8U;
+            k = grouped;
+#else
+            for (; k < grouped; k += 8U)
+                accumulator = xqmac8_emit(accumulator, conv2d_packed_patch[k / 8U], *packed++);
+#endif
+        } else {
+#endif
+            for (; k < grouped; k += 8U)
+                accumulator = xqmac8_emit(accumulator, conv2d_packed_patch[k / 8U],
+                                          xq_pack_i8(weights + k, 8U, 1U));
+#ifdef RESNET18_USE_PREPACKED
+        }
+#endif
+        for (; k < input_size; ++k)
+            accumulator += (int64_t)input[k] * weights[k];
+        // Preserve the existing scalar FC kernel's symmetric-weight math.
+        accumulator -= (int64_t)input_zp * weight_sum(op, oc);
+        int8_t result = requantize_channel(op, oc, accumulator);
+        output[oc] = apply_relu && result < output_zp ? (int8_t)output_zp : result;
+        weights += input_size;
+    }
 }
 #endif
 
@@ -540,13 +664,23 @@ static void add_scalar(uint32_t op, const int8_t *left, const int8_t *right,
 #undef ADD_PARAMS_CASE
     uint32_t i;
     uint8_t common_shift = left_s > right_s ? left_s : right_s;
+    // INT8 activations and zero points bound each centered value by 255.
+    // With INT32 multipliers, shifting either product up by at most 22
+    // bits keeps both the sum and its rounded magnitude within INT64.
+    unsigned left_align = common_shift - left_s;
+    unsigned right_align = common_shift - right_s;
+    if (common_shift > 62 || left_align > 22 || right_align > 22)
+        __builtin_trap();  // Unsupported export parameters.
+    int64_t left_scale = INT64_C(1) << left_align;
+    int64_t right_scale = INT64_C(1) << right_align;
+    int64_t divisor = INT64_C(1) << common_shift;
     for (i = 0; i < elements; ++i) {
         int64_t left_product = (int64_t)(left[i] - left_zp) * left_m;
         int64_t right_product = (int64_t)(right[i] - right_zp) * right_m;
-        int64_t scaled_sum = (left_product << (common_shift - left_s)) +
-                             (right_product << (common_shift - right_s));
+        int64_t scaled_sum = left_product * left_scale +
+                             right_product * right_scale;
         output[i] = clamp_int8_value(
-            round_divide(scaled_sum, 1LL << common_shift) + output_zp);
+            round_divide(scaled_sum, divisor) + output_zp);
         if (resnet18_operators[op].fused_activation == 1 &&
             output[i] < output_zp)
             output[i] = (int8_t)output_zp;
@@ -630,6 +764,13 @@ void resnet18_run(void)
             const int8_t *weights = (const int8_t *)resnet18_tensors[current.inputs[1]].constant_data;
             const int32_t *bias = (const int32_t *)resnet18_tensors[current.inputs[2]].constant_data;
             __asm__ volatile (".globl resnet18_fc_start\nresnet18_fc_start:");
+#if defined(__riscv) && (__riscv_xlen == 64)
+            if (RESNET18_EXECUTION_MODE == 2 || RESNET18_EXECUTION_MODE == 3) {
+                fully_connected_custom(op, input_data, weights, bias, output->data,
+                                       input->elements, output->elements,
+                                       input->zero_point, output->zero_point);
+            } else
+#endif
             fully_connected_scalar(op, input_data, weights, bias, output->data,
                                    input->elements, output->elements,
                                    input->zero_point, output->zero_point);

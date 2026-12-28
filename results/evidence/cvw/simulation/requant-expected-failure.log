@@ -1,0 +1,14 @@
+Chronologic VCS simulator copyright 1991-2022
+Contains Synopsys proprietary information.
+Compiler version T-2022.06_Full64; Runtime version T-2022.06_Full64;  Dec 23 07:57 2026
+Running 1 test
+sh: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8)
+  Error on test /home/m112/m112062333/ee6455-final/bench-x2/requant: tohost = 3 (test exit code 1)
+/home/m112/m112062333/ee6455-final/bench-x2/requant failed. :(
+FAIL:           1 test programs had errors
+$finish called from file "/home/m112/m112062333/cvw-xqmac8/testbench/testbench.sv", line 380.
+$finish at simulation time                  840
+           V C S   S i m u l a t i o n   R e p o r t 
+Time: 840
+CPU Time:      0.490 seconds;       Data structure size: 128.6Mb
+Wed Dec 23 07:57:22 2026

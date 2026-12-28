@@ -96,7 +96,7 @@ Export the graph and constants:
 PYTHONPATH="$PWD" .venv/bin/python scripts/export_litert_model.py \
     --model model/source/resnet18/resnet18_int8_channelwise.tflite \
     --out-dir model/exported/resnet18 \
-    --test-dir model/test_vectors/resnet18
+    --test-dir model/test_vectors/resnet18 --prepack-weights
 ~~~
 
 Generated artifacts include:
@@ -106,6 +106,7 @@ Generated artifacts include:
 | `resnet18_graph.h/.c` | Tensor declarations, shared storage, graph tables, operator options |
 | `resnet18_weights.h`, `resnet18_biases.h` | Typed constant arrays |
 | `resnet18_shapes.h` | Tensor dimensions |
+| `resnet18_packed_weights.h` | Optional aligned CONV and FC weight words and operator descriptors |
 | `resnet18_quant_params.h` | Scales, zero points, weight sums, fixed-point/fallback parameters |
 | `model_metadata.json` | Complete exported tensor/operator records |
 
@@ -162,7 +163,7 @@ B0 uses direct scalar convolution. B1/X1/X2 reuse one contiguous input patch
 across output channels and hoist channel corrections. X1/X2 pack activations
 once per output position and weights within the reduction loop. X2 selects
 custom requantization where parameters fit; other channels retain the wide
-scalar path. Fully connected MACs remain scalar. Scratch limits, mode values,
+scalar path. B0/B1 use scalar FC. X1/X2 pack the FC input once and use the same packed MAC, with optional offline FC weight packing. Scratch limits, mode values,
 and reentrancy constraints are specified in [DESIGN.md](../DESIGN.md).
 
 Padding reads the FlatBuffer `[4,2]` before/after pairs in dimension order.
@@ -199,7 +200,7 @@ The default wall-clock bound is 1,800 seconds. Keep
 `SPIKE_INSTRUCTIONS=0`; an instruction-limited diagnostic run is not a
 complete validation result.
 
-Build and profiling entry points are documented in [README.md](../README.md).
+Build and profiling entry points are documented in [README.md](../README.md). Set `RESNET18_PREPACK_WEIGHTS=1` to validate the offline X1/X2 builds and keep their output directories separate from the runtime builds. The [CV-Wally guide](cvw_final_reproduction.md#1-prepare-the-reference-and-the-rtl) gives the matching reference generation command for the RTL fixtures.
 Profiling uses PC histograms rather than unbounded instruction traces.
 [EXPERIMENTS.md](../EXPERIMENTS.md) distinguishes whole-ELF counts from
 function-self rows and reports convolution, fully connected, and complete

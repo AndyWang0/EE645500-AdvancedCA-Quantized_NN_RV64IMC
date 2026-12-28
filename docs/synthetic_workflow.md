@@ -13,8 +13,8 @@ The fixture has M=8, N=16, K=32, 4,096 logical MACs, and 128 output elements.
 | [model/source/synthetic/](../model/source/synthetic/) | Synthetic JSON model |
 | [model/exported/synthetic/](../model/exported/synthetic/) | Weights, quantization, metadata, input, and expected-output C headers |
 | [model/test_vectors/synthetic/](../model/test_vectors/synthetic/) | Matching binary fixtures and metadata |
-| [build/synthetic/](../build/synthetic/) | ELF files and staged runs |
-| [results/raw/synthetic/](../results/raw/synthetic/) | Traces, disassemblies, logs, and manifests |
+| `build/synthetic/` (generated) | ELF files and staged runs |
+| `results/raw/synthetic/` (generated) | Traces, disassemblies, logs, and manifests |
 | [results/tables/synthetic/](../results/tables/synthetic/) | Per-mode CSVs and selected-mode summary |
 
 [export_synthetic_model.py](../scripts/export_synthetic_model.py) computes

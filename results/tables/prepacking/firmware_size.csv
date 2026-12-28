@@ -1,0 +1,7 @@
+layout,mode,arch,text_bytes,rodata_bytes,loadable_file_bytes
+runtime,B0,rv64i2p0_m2p0_c2p0,9148,11917440,11931176
+runtime,B1,rv64i2p0_m2p0_c2p0,11204,11917456,11933248
+runtime,X1,rv64i2p0_m2p0_c2p0,11406,11917456,11933448
+runtime,X2,rv64i2p0_m2p0_c2p0,11496,11917456,11933536
+prepacked,X1,rv64i2p0_m2p0_c2p0,11546,23085064,23101200
+prepacked,X2,rv64i2p0_m2p0_c2p0,11636,23085064,23101288
