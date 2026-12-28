@@ -1,12 +1,12 @@
-# Plan: integrate `xqmac8` using two operand-read cycles
+# CV-Wally integration of `xqmac8`
 
-**Status: implemented and functionally verified on ws41.** The measurement work below is deferred: no benchmarks or synthesis were run for this revision.
+**Status: implemented and verified in VCS on ws41.** This is the current integration. Fixed-cache benchmark and synthesis results are recorded in [EXPERIMENTS.md](../EXPERIMENTS.md).
 
 ## Goal and scope
 
 Keep `xqmac8 rd, rs1, rs2` unchanged: add eight signed INT8 lane products to **old `rd`**, wrap modulo 2⁶⁴, and write the result to `rd`. Keep the encoding and [combinational MAC unit](../src/rtl/xqmac8.sv). Use the two existing integer register-file read ports over two cycles on the pinned CV-Wally revision `c78e9d24a5eb6e825d63a83e1f2e94560d632db1`. The register-file RTL, storage, port interface, and write behavior must remain identical to upstream. Do not add shadow architectural state, change the firmware instruction sequence, or add a second execute stage.
 
-This replaces the extra read port in the [previous MAC integration patch](../patches/cvw-xqmac8.patch). The goal is **one extra decode cycle for a ready MAC**, not a fixed two-cycle latency in the presence of dependencies, stalls, or flushes. Start with a conservative accumulator read policy; add faster bypasses only after the basic design passes verification.
+The [MAC patch](../patches/cvw-xqmac8.patch) adds **one decode cycle for a ready MAC**. Dependencies or stalls can delay issue further. Both reads occur within decode, and the arithmetic executes in the normal E stage.
 
 ## 1. Read old `rd` first, then issue normally
 
@@ -35,19 +35,19 @@ Example without a dependency or a pipeline stall:
 
 ### Phase 1: resolve old `rd` in Decode
 
-Use **W→D bypass plus E/M interlocking** for the first version. This avoids a new E→D or M→D timing path and avoids treating partial M-stage data as a final result. Use the existing producer write controls and destination IDs, with squash/validity behavior consistent with the pipeline. The M-stage `IFResultM` is not the final writeback value for every instruction; for example, a load or CSR result comes through the W-stage result selection.
+The implementation uses **W→D bypass with E/M interlocking**. This avoids a new E→D or M→D timing path and avoids treating partial M-stage data as a final result. Use the existing producer write controls and destination IDs, with squash/validity behavior consistent with the pipeline. The M-stage `IFResultM` is not the final writeback value for every instruction; for example, a load or CSR result comes through the W-stage result selection.
 
 | State for the old-`rd` read | Required action |
 |---|---|
-| `rd = x0` | Capture zero; ignore producer matches to `x0`. Normal MAC execution still occurs and may retire, but the architectural destination write is discarded. Use the same two-phase control initially. |
+| `rd = x0` | Capture zero; ignore producer matches to `x0`. Normal MAC execution still occurs and may retire, but the architectural destination write is discarded. The usual two-phase control still applies. |
 | No older in-flight writer | Capture the ordinary port-A read. |
-| An older writer is in E | Do not capture. Hold D, let the writer advance, and recheck. This applies even to a ready integer ALU result; the initial design has no E→D bypass. |
+| An older writer is in E | Do not capture. Hold D, let the writer advance, and recheck. This applies even to a ready integer ALU result; there is no E→D bypass. |
 | Youngest older writer is in M | Do not capture, even if an older W stage also matches. Wait until the younger value reaches W. This handles loads, CSR reads, multiply/divide, and other late results without a special M bypass for each class. |
 | Youngest older writer is in W | Capture the actual final `ResultW`, not a stale register-file read or an intermediate result; use the existing W write eligibility. If W is held, the downstream hold prevents capture until progress is allowed. If that writer traps or is squashed, do not capture on its behalf. |
 | Competing E/M/W writers to the same register | Youngest older writer wins: an E match blocks M/W, and an M match blocks W. Never use a ready but superseded value just to avoid a stall. Nonwriting instructions and bubbles must not count as producers. |
-| Back-to-back MACs to the same `rd` | Treat the previous MAC as an ordinary older writer. Wait for W in this initial design. A MAC following another MAC with a different destination must not be blocked by this accumulator dependency unless it actually reads that register. |
+| Back-to-back MACs to the same `rd` | Treat the previous MAC as an ordinary older writer. Wait for W. A MAC following another MAC with a different destination must not be blocked by this accumulator dependency unless it actually reads that register. |
 
-Optional optimization after correctness: allow **M→D** only for a live, ready result whose M-stage forwarding value is already the final architectural value (for example an ordinary IEU ALU or previous `xqmac8` result, after checking the selector). An E match still blocks it. Do not bypass loads, CSR reads or other late-result classes from `IFResultM` just because their destination matches. Measure both the adjacent-MAC cycle saving and the new timing path before adopting this optimization.
+Possible future optimization, not implemented or measured: allow **M→D** only for a live, ready result whose M-stage forwarding value is already the final architectural value (for example an ordinary IEU ALU or previous `xqmac8` result, after checking the selector). An E match still blocks it. Do not bypass loads, CSR reads or other late-result classes from `IFResultM` just because their destination matches. Measure both the adjacent-MAC cycle saving and the new timing path before adopting this optimization.
 
 ### Phase 2 and downstream consumers
 
@@ -71,18 +71,31 @@ Optional optimization after correctness: allow **M→D** only for a live, ready 
 | Own D hold versus redirect | A bubble `FlushE` while D stays live must not clear the D snapshot. An actual D squash must clear it. Check the pinned branch predictor's `BPRedirectD` path as well as `BPWrongE`: a fetch-only prediction redirect for another instruction must not be mistaken for a live MAC transfer. |
 | Reset in either read phase, or MAC followed by another MAC/no gap | Reset clears pending and in-flight state. After a normal issue or a squash, the next MAC starts in phase 1 and cannot inherit the previous snapshot. |
 
-## 4. Implementation order
+## 4. Implementation files
 
-1. Build a new integration patch from the pinned upstream core. Reuse the existing exact decode and execute result selection, but **do not apply the old register-file hunk** or keep its third port. Check the register-file file and instantiated port interface against upstream. Keep the prior implementation available only as a historical comparison, not as the new hardware baseline.
-2. In `src/ieu/controller.sv`, implement the two-phase control, the accumulator E/M dependency check and W match, and the D-only structural hold. In `src/ieu/datapath.sv`, implement the read-address mux, W→D selection, and D/E accumulator registers. Wire the controls in `src/ieu/ieu.sv`. Reuse the pinned `src/hazard/hazard.sv` behavior rather than changing global stall priorities unless a specific trace proves a change necessary.
-3. Verify MAC-disabled and MAC-enabled builds first. Then reapply or rebase the [requantization patch](../patches/cvw-xqrequant8.patch) against the new integration, since decode and result selection overlap. Verify the combined build and keep existing encoding and firmware interfaces unchanged.
+| Core source | Patch changes |
+|---|---|
+| `src/ieu/controller.sv` | Exact RV64 decode, accumulator producer checks, structural hold, capture and issue controls. |
+| `src/ieu/datapath.sv` | External register read-address mux, final writeback selection, saved accumulator, and E-stage MAC result mux. |
+| `src/ieu/ieu.sv` | Connects the controller and datapath. |
+| `src/ieu/regfile.sv` | No changes. |
 
-## 5. Verification and acceptance
+The [requantization patch](../patches/cvw-xqrequant8.patch) applies after the
+MAC patch and uses the standard two-input execution path.
 
-- **Reuse the existing oracle and firmware.** Run the existing directed/random MAC vector suite and ISA checks, disabled/illegal traps, scalar sanity checks, checked GEMM, and the X1/X2 convolution tile against the same reference. Include the existing requantization vector/trap checks for the combined build. The [RTL assembly tests](../tests/rtl/xqmac8_core.S) already cover several dependencies, overlap, x0, a wrong-path MAC and an injected stall; do not rely on them to place a stall in a specific read phase without checking the trace.
-- **Add targeted control cases.** Test ALU→each source with producer spacing that exercises E/M waits and W→D or normal E forwarding. Add load hit/miss, CSR read and multiply/divide→old `rd`; back-to-back MACs with shared and distinct destinations; multiple older writers to the same `rd` with different values; and the overlap/consumer cases above. Use deliberate stall injection or a testbench check to hit first read, captured-but-not-issued, and in-E holds. Force older redirects/traps while a snapshot is live, check its invalidation, and execute a fresh MAC afterward.
-- **Check invariants in VCS.** For each surviving MAC, observe exactly one accumulator capture, one D→E admission and one retirement; for a killed MAC, observe no retirement or architectural write. Assert that accumulator data stays stable while pending, logical source IDs are unaffected by read-address muxing, and F/D hold never prevents an older producer from draining. Cover `rd = x0` separately from ordinary writeback. A dependent MAC may take additional wait cycles, but a ready MAC must take exactly one first-read hold before issuing.
-- **Rebaseline measurements.** Run the unchanged tile ELF and verify the same outputs/retired instruction count. Report the new tile cycles/CPI and separate MAC read holds from existing stalls; do not add overlapping counters as if they were independent. Compare against baseline/B1 and, if useful, the old three-port design under matched simulation settings. Re-run synthesis with the new control/data path and upstream register file before making updated area or timing claims; the previous area, critical-path, and speedup results are for the earlier integration.
+## 5. Verification scope
+
+The [assembly tests](../tests/rtl/xqmac8_core.S) and the
+[processor checker](../scripts/check_xqmac8_cvw.py) cover packed arithmetic,
+register dependencies and overlap, wrong-path behavior, and disabled or
+illegal encodings. The testbench monitor injects stalls before capture,
+after capture, and in execute. It checks that the saved accumulator is not
+overwritten while held and that an older trap discards a pending capture.
+
+The results below describe the cases actually observed in VCS. The forwarding
+and flush cases in Sections 2 and 3 describe the design rules, not a claim
+of exhaustive coverage. The [fixed-cache measurements](../EXPERIMENTS.md)
+report cycle counts and mapped area and timing separately from correctness.
 
 ## 6. Reproduce the implementation and run correctness checks only
 
@@ -94,7 +107,7 @@ CVW_TILE_VERIFY_ONLY=1 bash scripts/build_cvw_conv_tile.sh build/cvw-tile-refere
 CVW_TILE_VERIFY_ONLY=1 bash scripts/build_cvw_conv_tile.sh build/cvw-tile-reference --x2
 ```
 
-On ws41, extract and verify each bundle with `sha256sum -c SHA256SUMS`. In a fresh pinned checkout, install the MAC patch, `xqmac8.sv`, and the RV64IMC configuration as described in the [workstation integration guide](./xqmac8_cvw_integration.md#4-create-the-integration-checkout-ws41tcsh). Transfer the rebased requantization patch and `xqrequant8.sv` too; apply the patch after MAC and add its ALU unit to `src/ieu/`. Check that `git diff --exit-code HEAD -- src/ieu/regfile.sv` succeeds.
+On ws41, extract and verify each bundle with `sha256sum -c SHA256SUMS`. In a fresh pinned checkout, apply the MAC patch from the bundle and copy its MAC RTL and `rv64imc_nn` configuration from the bundle's `replacement/` tree to the matching paths. The configuration has 16 KiB I-cache and 16 KiB D-cache. Transfer the requantization patch and `xqrequant8.sv`. Apply the patch after MAC and install the module in `src/ieu/`. Check that `git diff --exit-code HEAD -- src/ieu/regfile.sv` succeeds.
 
 For targeted coverage, install the bundled monitor in `testbench/`. Include it before the testbench's `wallypipelinedsoc` instance, and replace the instance's `.ExternalStall` shorthand with `.ExternalStall(ExternalStall | MacTestStall)`. This is a **testbench-only** change:
 
@@ -129,7 +142,7 @@ Run `conv_tile_x1` from the untimed tile bundle on `$mac` and `conv_tile_x2` fro
 | Upstream register file | No diff from the pinned revision, locally and on ws41. |
 | VCS 2022.06 builds | Feature-off, MAC-only, and combined all compiled and linked. |
 | `xqmac8` instruction and GEMM checks | 1,027 vectors; seven positive checks and two intentional failure controls. |
-| Two-read control monitor | Forced stalls before capture, after capture, and in E; older trap squashed a pending accumulator; W→D accumulator capture observed. |
+| Accumulator-read control monitor | Forced stalls before capture, after capture, and in E; older trap squashed a pending accumulator; W→D accumulator capture observed. |
 | `xqrequant8` checks | 1,042 vectors; two positive checks and two intentional failure controls. |
 | Untimed X1 and X2 convolution | Both matched all 1,024 LiteRT reference bytes. Neither test ELF reads `mcycle` or `minstret`. |
 

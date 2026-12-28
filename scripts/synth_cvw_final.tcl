@@ -43,6 +43,8 @@ if {[info exists ::env(SAED32_CACHE)] && $::env(SAED32_CACHE) eq "1"} {
 }
 if {$variant ne "baseline"} {lappend defines CVW_XQMAC8}
 if {$variant eq "x2"} {lappend defines CVW_XQREQUANT8}
+if {[info exists ::env(CORE_HWLOOP)] && $::env(CORE_HWLOOP) eq "1"} {lappend defines CVW_XQLOOP}
+if {[info exists ::env(CORE_STREAM)] && $::env(CORE_STREAM) eq "1"} {lappend defines CVW_XQSTREAM}
 if {[llength $defines]} {
     if {![analyze -format sverilog -define $defines $sources]} {error "Analyze failed"}
 } else {

@@ -9,6 +9,165 @@ credit a larger cache as an optimization.** The earlier 64 KiB run remains
 in the archived evidence for provenance only and is excluded from the
 comparisons and conclusions here.
 
+## Hardware loops and weight-stream prefetch
+
+The two implemented options are **hardware loops (+15%)** and
+**hardware prefetching / stream buffer (+15%)**. Those are the option
+weights in the [specification](rv64imc_quantized_nn_term_project.md#7-architecture-extensions);
+the extension credit is capped at +20%. The
+[implementation plan](docs/architecture_extension_plan.md) specifies the
+instruction, fill-buffer protocol, supported firmware contract, and
+reproduction steps. The [CV-Wally RTL patch](patches/cvw-xqarch.patch)
+does not change the register file or the cache capacity.
+
+### Matched X2 kernel results
+
+The control is **offline-prepacked X2** with an explicit software counter
+and backedge. All four builds use the same five loop-body instructions
+(two loads, two pointer increments, one `xqmac8`), the same seeded LiteRT
+fixtures, and the same core/cache configuration. Loop hardware replaces
+the counter and branch with one setup per output; stream hardware uses
+the exact same ELF as its no-stream counterpart. The checked workloads
+are the 1,024-output convolution tile (589,824 logical MACs) and
+the entire 1,000-output FC layer (512,000 logical MACs). Each run compares
+every output bit-for-bit before accepting counters.
+
+All eight [VCS 2022.06 runs on ws41](results/tables/architecture_extensions/vcs.csv)
+passed; the local Verilator cross-check produced a byte-identical
+counter table. The directed VCS checks also passed: one/four/zero loop
+counts, cancel on trap, and an illegal opcode when the feature is
+disabled. The stream unit test passed, including in-flight invalidation
+and demand arriving before the speculative fill completes.
+Raw VCS logs are archived in `build/arch-eval/vcs-final-evidence.tar.gz`.
+The cycle and retirement values below are from the firmware kernel
+window, not simulator wall time or complete-model inference.
+
+| Workload | X2 feature | Kernel cycles | Retired instructions | CPI | Speedup vs. control |
+|---|---|---:|---:|---:|---:|
+| CONV | Neither | 830,936 | 643,599 | 1.2911 | 1.000× |
+| CONV | Loops | 682,324 | 497,167 | 1.3724 | 1.218× |
+| CONV | Prefetch | 778,801 | 643,599 | 1.2101 | 1.067× |
+| CONV | Both | 630,187 | 497,167 | 1.2676 | 1.319× |
+| FC | Neither | 697,428 | 538,352 | 1.2955 | 1.000× |
+| FC | Loops | 568,369 | 411,352 | 1.3817 | 1.227× |
+| FC | Prefetch | 649,968 | 538,352 | 1.2073 | 1.073× |
+| FC | Both | 520,909 | 411,352 | 1.2663 | 1.339× |
+
+**Loops.** CONV ran 1,024 setups and 72,704 hardware backedges; FC
+ran 1,000 setups and 63,000 backedges. Replacing two software instructions
+per packed group and adding one setup per output removes exactly
+**146,432 CONV retirements (22.75%)** and **127,000 FC retirements
+(23.59%)**. Whole-test cycles on which the branch predictor requested a
+redirect fell **2,641 → 1,562** (CONV) and **3,139 → 2,111** (FC); these
+count asserted redirect cycles, not a sum of pipeline bubbles or a
+standalone attribution of all recovered cycles. CPI rises with loops
+alone because fewer instructions retire while load and MAC waits remain;
+total kernel cycles still fall 17.88% and 18.50%, respectively.
+Logical MACs per kernel instruction rise from 0.916 to 1.186 for CONV
+and from 0.951 to 1.245 for FC. The loop-enabled ELF's `.text` is
+four bytes smaller in each case (5,992 → 5,988 and 5,970 → 5,966).
+
+**Prefetch.** A completed speculative line is useful only if a demand
+would otherwise miss and is served from the existing LSU fill buffer.
+Accuracy is useful/launched; coverage is useful/total demand D-cache
+misses. All counts below span the whole checked test; the cycle reduction
+uses the firmware kernel window. This optimization does not install a
+cache line until demand, so D-cache miss counts are unchanged.
+
+| Workload | Launched / completed | Useful | Accuracy | Coverage | LSU read beats, off → on | D-cache stall cycles, off → on | Kernel cycle reduction |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CONV | 8,881 / 8,881 | 7,449 | 83.88% | 75.59% | 78,840 → 90,296 (+14.53%) | 100,728 → 48,585 (−51.77%) | 6.27% |
+| FC | 7,679 / 7,679 | 6,780 | 88.29% | 81.66% | 66,424 → 73,616 (+10.83%) | 83,192 → 35,732 (−57.05%) | 6.81% |
+
+The unused bursts cost 1,432 CONV and 899 FC lines (eight 64-bit AHB
+beats per line); write traffic is unchanged. The combined design cuts
+kernel cycles **24.16% for CONV** and **25.31% for FC**. The loop is the
+larger first optimization. Enable prefetch when the workload has
+contiguous weights and the memory system can absorb the extra reads;
+the cycle results do not imply a comparable benefit under contention.
+The results are for these kernels, not an end-to-end model speedup.
+
+### Matched whole-core area, timing, and performance per area
+
+Design Compiler X-2025.06 on `ws41` mapped all four feature combinations
+at the same **5 ns target** and mapping effort, using SAED32 RVT TT
+at 1.05 V and 25 °C. The core runs took **106–144 minutes** each.
+The target is not an achieved clock. All designs use **512
+`SRAM1RW64x8` data macros and 16 `SRAM1RW64x32` tag macros**: 32 KiB
+of data across the two caches, 4 KiB of physical tag storage, and
+**2.444217 mm²** of SRAM cell area. Prefetch reuses the existing
+fill buffer: no new data SRAM and no additional register-file ports.
+See the [area and SRAM summary](results/tables/architecture_extensions/whole_core_sram_timing.csv)
+and [setup/hold sweep](results/tables/architecture_extensions/whole_core_timing_sweep.csv).
+
+| X2 feature | Whole-core cell area (mm²) | Change vs. control | Worst setup arrival at 16 ns (ns) | Setup / hold slack at 16 ns (ns) | Fastest tested setup/hold pass | Tested frequency |
+|---|---:|---:|---:|---:|---:|---:|
+| Neither | 3.664837 | — | 12.091937 | +3.877407 / +0.012952 | 12.25 ns | 81.633 MHz |
+| Loops | 3.689708 | +0.679% | 12.764191 | +3.205153 / +0.012952 | 13.00 ns | 76.923 MHz |
+| Prefetch | 3.784779 | +3.273% | 13.483165 | +2.486192 / +0.012952 | 13.75 ns | 72.727 MHz |
+| Both | 3.786137 | +3.310% | 13.836112 | +2.138685 / +0.012840 | 14.00 ns | 71.429 MHz |
+
+The control and loop critical setup paths start at the IFU PC register;
+the two prefetch-enabled builds' worst paths start at a PMP address
+register. All four end at an I-cache way-valid register. The sweep
+includes a 0.25 ns grid from 11–16 ns, and only describes setup/hold
+on the fixed mapped netlists, **not signoff Fmax**. None meets 5 ns.
+The prefetch-only run also retained **687 max-capacitance and 1
+max-transition violations**, and the combined run retained **715
+max-capacitance violations**. The control and loop builds had neither.
+The prefetch variants need physical design-rule repair before claiming
+a deployable clock. Raw core reports are in
+`build/arch-eval/whole-core-final-evidence.tar.gz`.
+
+**Performance improvement versus hardware cost.** At a common clock,
+normalized speedup/area is `(control cycles / variant cycles) /
+(variant cell area / control cell area)`. The last two columns
+also apply each netlist's fastest tested period; they are pre-layout
+projections, not measured silicon throughput.
+
+| X2 feature | CONV speedup/area, common clock | FC speedup/area, common clock | CONV speedup/area, own tested clock | FC speedup/area, own tested clock |
+|---|---:|---:|---:|---:|
+| Neither | 1.000× | 1.000× | 1.000× | 1.000× |
+| Loops | 1.210× | 1.219× | 1.140× | 1.148× |
+| Prefetch | 1.033× | 1.039× | 0.920× | 0.926× |
+| Both | 1.276× | 1.296× | 1.117× | 1.134× |
+
+The [normalized comparison](results/tables/architecture_extensions/speedup_area.csv)
+also gives the projected kernel durations. Both extensions deliver the
+best performance per area at the **same** 16 ns period. Hardware loops
+alone give the best performance per area if each core is compared at its
+own measured STA limit. Prefetch alone saves cycles but loses estimated
+wall-clock throughput at its lower tested frequency; its extra bus
+traffic and mapped design-rule violations are further reasons to keep it
+optional.
+
+### Whole-core sampled power
+
+All eight separate SRAM-model VCS runs passed and produced **131,072 ns**
+of activity each at a common **16 ns clock** (4,096 warm-up cycles,
+8,192 sampled cycles). The marker-enabled ELFs differed from their
+performance counterparts by at most two kernel cycles. Each SAIF was
+annotated onto its matching mapped netlist. All **14,496 SRAM pins**
+were annotated in every case. Direct net coverage was 8.04–8.34%;
+about 87% of nets used propagated activity. These are pre-layout,
+in-window estimates for the core and its caches, not full-kernel energy
+or power of the external memory system.
+
+| X2 feature | CONV dynamic / total (mW) | FC dynamic / total (mW) |
+|---|---:|---:|
+| Neither | 36.10 / 178 | 35.91 / 178 |
+| Loops | 36.82 / 192 | 37.65 / 193 |
+| Prefetch | 37.64 / 203 | 38.18 / 204 |
+| Both | 37.06 / 203 | 38.24 / 204 |
+
+The [power table](results/tables/architecture_extensions/whole_core_power.csv)
+includes dynamic and leakage breakdowns, sample energy and annotation
+coverage; the raw evidence is in
+`build/arch-eval/whole-core-power-final-evidence.tar.gz`. Both extensions
+raise estimated in-window total core power by **14.0–14.6%** relative
+to the control. This comparison does not turn the sampled power into a
+full-inference energy claim.
+
 ## Full-model CV-Wally evaluation
 
 The only full-model RTL trial was **prepacked X2** with both convolution and FC using
@@ -82,11 +241,12 @@ Fmax: **85.106 MHz** (B0/B1, 11.75 ns), **86.957 MHz** (X1, 11.50 ns), and
 on fixed netlists, at SAED32 RVT TT, 1.05 V and 25 °C. All three meet setup
 and hold at the common 16 ns reporting period. None meets the 5 ns target.
 
-### Recommended next architecture experiments
+### Evidence that motivated the architecture experiments
 
-These are proposals from the options in the
+These were proposals from the options in the
 [project specification](rv64imc_quantized_nn_term_project.md#7-architecture-extensions),
-not measured speedups for unimplemented features. Keep cache capacity,
+based on the previous X2 build. The first two are now implemented and
+evaluated above; the third remains a follow-up. Keep cache capacity,
 memory system, clock methodology, and firmware inputs matched.
 
 1. **Hardware loops.** Start here. With the weights prepacked, the nine-

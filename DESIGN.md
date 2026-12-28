@@ -119,8 +119,9 @@ Unsupported parameters are not clamped to the custom field range.
 
 ## Software configurations
 
-All modes execute the same static graph, tensors, and non-convolution
-operators in the [executor](src/benchmarks/resnet18_b0_executor.c).
+All modes execute the same static graph and quantization parameters in the
+[executor](src/benchmarks/resnet18_b0_executor.c). Convolution and fully
+connected kernels vary by mode.
 
 | Mode | Selector | Convolution | Requantization |
 |---|---:|---|---|
@@ -177,7 +178,11 @@ The ISA reduces arithmetic instructions but does not remove memory traffic
 or packing. Per-channel explicit parameters avoid hidden state but require
 parameter preparation. A 64-bit accumulator avoids special accumulator
 registers but introduces a read-modify-write dependency. RTL hazard logic,
-latency, area, and critical-path cost are evaluated separately in the
-[CV-Wally report](docs/report_final.md). Both custom units use the
-ordinary execution and writeback pipeline; only the MAC needs a third
-register read and corresponding forwarding/hazard logic.
+latency, area, and critical-path cost are reported in
+[EXPERIMENTS.md](EXPERIMENTS.md). Both custom units use the ordinary
+execute and writeback stages. The MAC reads and saves old `rd` in the
+first decode phase, then uses the existing ports for `rs1` and `rs2`.
+The register file and five-stage pipeline are unchanged. The requantizer
+uses the standard two-source operand path. See the
+[CV-Wally integration guide](docs/xqmac8_cvw_integration_2stage.md) for
+accumulator forwarding, stalls, and verification.

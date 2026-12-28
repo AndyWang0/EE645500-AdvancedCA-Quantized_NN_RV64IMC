@@ -44,7 +44,11 @@ if {[info exists ::env(CORE_SAIF)]} {
     redirect area.rpt {report_area -hierarchy -nosplit}
     redirect references.rpt {report_reference -hierarchy -nosplit}
     redirect check_timing.rpt {check_timing}
-    foreach period {5.0 11.0 11.25 11.5 11.75 12.0 12.25 13.0 16.0} {
+    set periods {5.0 11.0 11.25 11.5 11.75 12.0 12.25 13.0 16.0}
+    if {[info exists ::env(CORE_TIMING_PERIODS)]} {
+        set periods $::env(CORE_TIMING_PERIODS)
+    }
+    foreach period $periods {
         constrain_core $period
         report_core_paths timing_$period
     }

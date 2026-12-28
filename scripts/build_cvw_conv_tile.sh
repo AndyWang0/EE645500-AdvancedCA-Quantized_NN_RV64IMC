@@ -73,6 +73,16 @@ if [[ ${CVW_TILE_POWER:-0} == 1 ]]; then
     flags+=(-DCVW_TILE_POWER)
     archive="${archive%.tar.gz}-power.tar.gz"
 fi
+case ${RESNET18_ARCH_EVAL:-0} in
+    0) ;;
+    control|loop)
+        [[ ${RESNET18_PREPACK_WEIGHTS:-0} == 1 ]] || { echo "Architecture controls require offline weights" >&2; exit 2; }
+        flags+=(-DRESNET18_ARCH_EVAL)
+        archive="${archive%.tar.gz}-arch-${RESNET18_ARCH_EVAL}.tar.gz"
+        if [[ $RESNET18_ARCH_EVAL == loop ]]; then flags+=(-DRESNET18_HWLOOP); fi
+        ;;
+    *) echo "RESNET18_ARCH_EVAL must be 0, control, or loop" >&2; exit 2;;
+esac
 if [[ ${CVW_TILE_ALIGN_LOOPS:-0} == 1 ]]; then
     flags+=(-falign-loops=64)
     archive="${archive%.tar.gz}-aligned.tar.gz"
@@ -90,6 +100,7 @@ for mode in "${modes[@]}"; do
     fi
     riscv64-unknown-elf-objdump -d "$elf" > "$elf.objdump"
     python3 - "$elf.objdump" "$mode" <<'PY'
+import os
 import re
 import sys
 from pathlib import Path
@@ -98,6 +109,8 @@ words = [int(word, 16) for word in re.findall(
     r"^\s*[0-9a-f]+:\s+([0-9a-f]{8})\s", Path(sys.argv[1]).read_text(), re.M)]
 custom = {word & 0xfe00707f for word in words if word & 0x7f == 0x0b}
 expected = {"2": {0x0000000b}, "3": {0x0000000b, 0x0200000b}}.get(sys.argv[2], set())
+if sys.argv[2] in {"2", "3"} and os.environ.get("RESNET18_ARCH_EVAL") == "loop":
+    expected.add(0x0000200b)
 if custom != expected:
     sys.exit(f"{sys.argv[1]}: unexpected custom encodings: {custom}")
 PY

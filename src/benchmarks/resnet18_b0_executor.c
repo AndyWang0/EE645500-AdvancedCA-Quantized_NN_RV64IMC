@@ -29,6 +29,37 @@ static inline const uint64_t *packed_weights_for(uint32_t op, uint32_t channels,
 }
 #endif
 
+#if defined(RESNET18_USE_PREPACKED) && defined(RESNET18_ARCH_EVAL)
+// Keep the instructions doing work identical in the hardware-loop and
+// explicit-counter controls. The setup encoding describes a 5-word body.
+static inline __attribute__((always_inline)) int64_t packed_dot_arch(
+    int64_t acc, const uint64_t *a, const uint64_t *w, uint32_t groups)
+{
+    uint64_t a_word, w_word;
+    if (!groups)
+        return acc;
+    __asm__ volatile (
+        ".option push\n\t.option norvc\n\t"
+#ifdef RESNET18_HWLOOP
+        ".insn i 0x0b, 2, x0, %[groups], 16\n\t"
+#endif
+        "1: ld %[a_word], 0(%[a])\n\t"
+        "ld %[w_word], 0(%[w])\n\t"
+        "addi %[a], %[a], 8\n\t"
+        "addi %[w], %[w], 8\n\t"
+        ".insn r 0x0b, 0, 0, %[acc], %[a_word], %[w_word]\n\t"
+#ifndef RESNET18_HWLOOP
+        "addi %[groups], %[groups], -1\n\t"
+        "bnez %[groups], 1b\n\t"
+#endif
+        ".option pop"
+        : [acc] "+&r" (acc), [a] "+&r" (a), [w] "+&r" (w),
+          [groups] "+&r" (groups), [a_word] "=&r" (a_word), [w_word] "=&r" (w_word)
+        : : "memory");
+    return acc;
+}
+#endif
+
 static int8_t requantize_channel(uint32_t op, uint32_t channel,
                                  int64_t accumulator);
 static int32_t weight_sum(uint32_t op, uint32_t channel);
@@ -427,11 +458,18 @@ static inline __attribute__((always_inline)) void conv2d_optimized(
                 if (use_custom) {
 #ifdef RESNET18_USE_PREPACKED
                     if (packed_channel) {
+#ifdef RESNET18_ARCH_EVAL
+                        accumulator = packed_dot_arch(accumulator, conv2d_packed_patch,
+                                                      packed_channel, grouped_reduction / 8U);
+                        packed_channel += grouped_reduction / 8U;
+                        k = grouped_reduction;
+#else
                         for (; k < grouped_reduction; k += 8U) {
                             accumulator = xqmac8_emit(
                                 accumulator, conv2d_packed_patch[k / 8U],
                                 *packed_channel++);
                         }
+#endif
                     } else {
 #endif
                         for (; k < grouped_reduction; k += 8U) {
@@ -529,8 +567,14 @@ static __attribute__((noinline)) void fully_connected_custom(
         uint32_t k = 0;
 #ifdef RESNET18_USE_PREPACKED
         if (packed) {
+#ifdef RESNET18_ARCH_EVAL
+            accumulator = packed_dot_arch(accumulator, conv2d_packed_patch, packed, grouped / 8U);
+            packed += grouped / 8U;
+            k = grouped;
+#else
             for (; k < grouped; k += 8U)
                 accumulator = xqmac8_emit(accumulator, conv2d_packed_patch[k / 8U], *packed++);
+#endif
         } else {
 #endif
             for (; k < grouped; k += 8U)

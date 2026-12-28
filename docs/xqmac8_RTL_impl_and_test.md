@@ -134,156 +134,53 @@ Keep sources under version control, logs under `build/`, and use a clean
 build after changing simulator releases. For licensing and host details,
 see the [workstation tutorial](../workstation_script/Workstation_EDA_Tutorial_self.md).
 
-## 4. Integrate into CV-Wally only after the unit passes
+## 4. CV-Wally integration
 
-For the ready-to-apply patch, ws41 commands, and processor validation matrix,
-follow the [step-by-step CVW integration guide](xqmac8_cvw_integration.md).
-This section explains the design behind that patch; do not repeat the edits
-manually if you apply it.
+Use the [current integration guide](xqmac8_cvw_integration_2stage.md) to apply the
+patches at pinned CV-Wally revision
+`c78e9d24a5eb6e825d63a83e1f2e94560d632db1` and reproduce the processor tests.
+Install the arithmetic unit under `$WALLY/src/ieu/`. Keep the standalone
+testbench outside the synthesizable source tree.
 
-### 4.1 What the official and local source support
-
-The official sources below were inspected at the smoke-test revision
-`c78e9d24a5eb6e825d63a83e1f2e94560d632db1`, not an unspecified current branch.
-The arithmetic module is a suitable **standalone combinational
-prototype**, not an upstream-supported plug-in or a completed core integration.
-Its signed products, 19-bit reduction, and 64-bit wrapping addition agree with
-the project contract. In-core correctness and timing still require testing.
-
-Place the tested unit at **`$WALLY/src/ieu/xqmac8.sv`** in a separate custom
-CVW checkout/branch. Keep one canonical source or a documented synchronization
-procedure with the workload repository; do not allow the two copies to diverge.
-Keep the testbench outside CVW's synthesizable `src/` tree.
-
-| Official source | Verified structure and required work |
+| Core component | Current implementation |
 |---|---|
-| [VCS runner](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/sim/vcs/run_vcs) | Recursively discovers `.sv` under `src/`. The proposed location is discovered automatically, but an uninstantiated module has no effect on execution. Check source lists separately for synthesis/other simulators. |
-| [Register file](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/src/ieu/regfile.sv) | `a1/rd1` and `a2/rd2` are reads; `a3/wd3/we3` is the write port. Add a separate accumulator read if using the approach below. Preserve both flop- and latch-based configurations and zero-register reads. |
-| [Controller](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/src/ieu/controller.sv) | Main decode, legality, control pipeline, forwarding, and dependency stalls reside here. `MatchDE` currently checks only `Rs1D`/`Rs2D`; extend it for old `RdD`. |
-| [Datapath](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/src/ieu/datapath.sv) | Instantiates the register file, D→E operand registers, `ForwardAE/BE` muxes, and E→M→W result path. Add accumulator data/forwarding and instantiate/select the MAC result. |
-| [IEU wiring](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/src/ieu/ieu.sv) | Connects controller and datapath; carry new select/forwarding controls through their interfaces. |
-| [Global hazard unit](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/src/hazard/hazard.sv) | Combines `StructuralStallD`, divider busy, and other stall/flush causes. New busy/ready handling is required for a multicycle implementation, not automatically for a combinational E-stage unit. |
-| [Parameter structure](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/src/cvw.sv), [parameter initialization](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/config/shared/parameter-defs.vh) | No built-in project `XQMAC8_SUPPORTED` field exists. If adding one to `P`, update the structure, configuration defaults, and initialization consistently. A scoped project compile-time guard is another option. |
+| Register file | Unchanged. An external address multiplexer selects old `rd` on an existing read port in the first decode phase. |
+| Controller | Recognizes the exact enabled RV64 encoding. Holds F and D until the accumulator is captured. Waits for matching older writers in E or M and allows final writeback forwarding to D. |
+| Datapath | Saves the accumulator outside the register file. Restores normal source reads for `rs1` and `rs2` and forwards them in E. Selects the combinational MAC result before the E-to-M result register. |
+| IEU and hazard control | Carries the MAC controls between controller and datapath. Uses the existing structural-stall input and stage flush rules. |
 
-The register file's existing comment “three ported” means **two reads plus
-one write**, not three reads. Its `a3` is driven by writeback `RdW`; it cannot
-be reused as the decode-stage accumulator address `InstrD[11:7]`.
-
-### 4.2 Historical integration: third read, E-stage MAC
-
-The current integration instead uses [two decode read cycles](./xqmac8_cvw_integration_2stage.md). The instructions below describe the older implementation used for the final report, not the current patch.
-
-This is a concrete starting design, not a claim of single-cycle timing closure:
-
-1. **Decode exactly.** In `controller.sv`, recognize the custom operation only
-   when enabled, `P.XLEN == 64`, and
-   `(InstrD & 32'hfe00707f) == 32'h0000000b`. Introduce a project flag such as
-   `XqmacD`, then register it as `XqmacE` with existing stall/flush conventions.
-   These are proposed names, not upstream signals. Set ordinary register-write
-   and IEU-result controls; disable memory, branch, CSR, MDU, and W-type effects.
-   Update combined legality logic, including the bitmanip-enabled path, so
-   only this enabled encoding becomes legal. Never clear all illegal flags.
-2. **Read and pipeline the accumulator.** Extend the register-file interface
-   with a new read address/data pair using `InstrD[11:7]`, returning zero for
-   address zero. Update the positional register-file instantiation in
-   `datapath.sv` (prefer named ports after changing the interface). Pipeline
-   the read data to E with `StallE`/`FlushE`, alongside `R1E` and `R2E`.
-3. **Forward all three operands.** Keep the existing forwarded `rs1`/`rs2`
-   values. Add accumulator forwarding using current-instruction `RdE` as its
-   source index: prefer an older valid writer in M, then W, then the pipelined
-   register value. The existing mux convention is `10 = IFResultM`,
-   `01 = ResultW`. Gate comparisons with writer enables and nonzero register
-   addresses; keep accumulator zero when `RdE == 0`.
-4. **Extend dependent-operation stalls.** Add
-   `XqmacD && (RdD == RdE)` to the existing `MatchDE` source comparisons,
-   retaining its nonzero producer check. This prevents using stale old `rd`
-   after a load, CSR read, MDU operation, or other producer already covered by
-   the controller's dependency stalls. Match detection alone is insufficient:
-   the accumulator read, pipeline register, and forwarding must also exist.
-5. **Insert the result before the existing E→M register.** Instantiate the unit
-   only in the enabled RV64 generate branch. Feed the two forwarded source
-   values and the forwarded accumulator. Select its result into the IEU path
-   feeding `IEUResultMReg`; leave other instructions on their existing result.
-   This makes the custom result available through `IFResultM` and the existing
-   writeback path (`ResultSrc=000` for IEU/FPU in this revision). Selecting only
-   at final writeback would leave M-stage forwarding incorrect.
-6. **Preserve architectural control.** Flush/stall the custom control bit with
-   its operands, preserve `x0` behavior, and suppress wrong-path writes. If
-   extending packed control registers, update their widths and field lists.
-   Rebuild the core in a new directory; rerun baseline and custom tests.
-
-For example, an ordinary instruction writing the accumulator register must
-be treated as a producer even when the next MAC's `rs1`/`rs2` are unrelated:
-
-```asm
-    li t0, 10
-    # ... t1 and t2 contain packed operands ...
-    .insn r 0x0b, 0x0, 0x00, t0, t1, t2
-    .insn r 0x0b, 0x0, 0x00, t0, t1, t2
-```
-
-Both the `li → MAC` and `MAC → MAC` accumulator dependencies must work
-without inserted software nops. The core must also handle
-`load → MAC(old rd)` by stalling when forwarding cannot supply the value.
-
-A multicycle MAC or time-multiplexed register read can avoid a third read
-port or shorten a critical path, but requires additional sequencing, operand
-capture, busy/stall, flush, and retirement design. It is not achieved by
-merely wiring this combinational module to two existing ALU inputs.
-
-### 4.3 Test actual instruction execution
-
-The reviewed [rv64gc configuration](https://github.com/openhwfoundation/cvw/blob/c78e9d24a5eb6e825d63a83e1f2e94560d632db1/config/rv64gc/config.vh)
-enables many extensions, including F/D, bit manipulation, and cryptography.
-It is useful for bring-up but is not automatically a fair project RV64IMC
-area baseline. Preserve it and create documented project configurations for
-final baseline/custom comparisons.
-
-For a first in-core check, adapt the existing smoke program's arithmetic
-sequence, retaining its `fail`/`report` labels and `tohost` result handling:
+The example below exercises both an ordinary writer followed by a MAC and
+a dependent MAC chain. The packed inputs yield eight products of one per
+instruction, so the final accumulator is 26.
 
 ```asm
     li t0, 10
     li t1, 0x0101010101010101
     li t2, 0x0101010101010101
     .insn r 0x0b, 0x0, 0x00, t0, t1, t2
-    li t3, 18
+    .insn r 0x0b, 0x0, 0x00, t0, t1, t2
+    li t3, 26
     bne t0, t3, fail
-    li a0, 1
-    j report
 ```
 
-Then test dependent MAC chains, `rd=rs1`, `rd=rs2`, shared source registers,
-`rd=x0`, zero source registers, load/use, store/use of the result, and flushes.
-Compare outputs with software/Spike and re-run the ordinary smoke/regressions.
-An unmodified or feature-disabled core should reject the custom encoding;
-test wrong `funct3`/`funct7` and RV32 as negative decode cases. It does not
-need to produce a PASS message for such a program: a controlled illegal trap
-is the expected outcome. Architectural tests must check results and completion.
+Run the processor checks with the existing `tohost` completion logic and
+testbench checker. A disabled or unallocated encoding must take the
+expected illegal-instruction trap. Do not use lockstep against an
+unmodified ISA reference that cannot execute the custom encoding.
 
-Instruction-name displays may remain `unknown` until trace decoders are
-extended; names do not implement execution. Do not enable lockstep against an
-unmodified external ISA reference that lacks `xqmac8`; extend that reference
-first or use the independent comparison procedure above.
+## 5. Verified results and scope
 
-## 5. Acceptance and next step
-
-- [x] Local Icarus compilation and all 1,027 vectors pass; five invalid-input
-  controls fail as expected.
-- [ ] Repeat the unit test with VCS on ws41 and retain the evidence.
-- [x] Local patched-core Verilator tests pass: instruction and dependency
-  checks, expected traps, scalar and packed GEMM, and swapped-build controls.
-- [ ] Repeat the integrated-core checks on ws41 and retain compile/run logs.
-
-Only then add `xqrequant8` and a checked model kernel, followed by cycle
-profiling and synthesis. A standalone unit pass does not demonstrate in-core
-correctness, timing closure, area, model accuracy, or performance speedup.
-The model/Spike workflow in [README.md](../README.md) remains separate.
-
-Validation scope: the local CVW checkout was read at the pinned revision;
-the arithmetic unit was compiled/simulated locally with Icarus Verilog 11.0.
-Python regressions cover explicit failures with zero and nonzero exit status.
-The reported standalone VCS reference pass is user-run evidence; the revised
-standalone suite and the integrated-core VCS suite still need confirmation
-on ws41. Local core checks used a disposable patched snapshot, not changes
-to the original CVW checkout.
+- **Standalone MAC:** Local Icarus Verilog passed all 1,027 vectors and the
+  five expected failure controls. The reported standalone VCS reference
+  pass is user-run evidence. The five revised standalone failure controls
+  were verified locally.
+- **Integrated CV-Wally:** The documented VCS run on ws41 passed the
+  instruction and GEMM checks and expected negative controls. The pipeline
+  monitor observed holds before and after capture and in execute, writeback
+  forwarding, and an older trap squashing a pending accumulator.
+- **Combined build:** VCS passed the requantization vector checks and matched
+  all 1,024 LiteRT reference bytes for the untimed X1 and X2 convolution
+  fixtures. See the [verified processor results](xqmac8_cvw_integration_2stage.md#verified-results--2026-12-28).
+- **Performance and hardware cost:** Later fixed-cache kernel measurements
+  and SAED32 synthesis are recorded in [EXPERIMENTS.md](../EXPERIMENTS.md).
+  Standalone vector tests do not establish core timing or inference speedup.
