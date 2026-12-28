@@ -19,10 +19,12 @@ def main():
     parser.add_argument("cvw", type=Path, help="patched CV-Wally checkout")
     parser.add_argument("--saed32-adapters", type=Path,
                         help="install cache-only SAED32 adapters for mapping and macro-model tests")
+    parser.add_argument("--fixed-cache-only", action="store_true",
+                        help="configure only the existing 16 KiB core, without generating historical variants")
     args = parser.parse_args()
     directory = args.cvw / "config"
     source = (directory / "rv64imc_nn" / "config.vh").read_text()
-    variants = {
+    variants = {} if args.fixed_cache_only else {
         "rv64imc_nn_cost": {"ICACHE_SUPPORTED": "0", "DCACHE_SUPPORTED": "0"},
         "rv64imc_nn_d64": {"DCACHE_WAYSIZEINBYTES": "32'd16384"},
     }

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SPIKE_BIN="${SPIKE_BIN:-/home/andy/src/riscv-isa-sim/build/spike}"
+SPIKE_BIN="${SPIKE_BIN:-${SPIKE_SOURCE:-$HOME/src/riscv-isa-sim}/build/spike}"
 SPIKE_TIMEOUT="${SPIKE_TIMEOUT:-3600}"
 SKIP_SPIKE="${SKIP_SPIKE:-0}"
 
@@ -41,7 +41,6 @@ for mode in "${MODES_ARRAY[@]}"; do
 done
 
 cd "$ROOT_DIR"
-export PATH="${HOME}/riscv/bin:${PATH}"
 if [[ "$SKIP_SPIKE" == 0 ]]; then
     if ! SPIKE_BIN="$(command -v "$SPIKE_BIN")" || [[ ! -x "$SPIKE_BIN" ]]; then
         echo "Specify SPIKE_BIN as the path to your executable custom Spike build" >&2

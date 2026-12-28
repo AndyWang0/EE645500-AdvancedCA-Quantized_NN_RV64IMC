@@ -33,9 +33,9 @@ The four changed files are:
 | `riscv/insns/xqmac8.h` | Packed MAC execution body |
 | `riscv/insns/xqrequant8.h` | Requantization execution body |
 
-The recorded build used `../configure --prefix=/home/andy/riscv`.
-The prefix does not affect an executable run directly from its build
-directory. Rebuilding from the upstream source and pinned SoftFloat
+The reproduction build runs `../configure` in a separate build directory.
+An installation prefix is optional when running the executable directly
+from that directory. Rebuilding from the upstream source and pinned SoftFloat
 submodule reproduced all 140 instruction checks, passed both synthetic
 GEMM tests, and reproduced the four convolution-tile PC histograms exactly.
 

@@ -72,7 +72,7 @@ The runner requires `iverilog` and `vvp` on PATH. Alternatively configure
 `IVERILOG`/`VVP` executable paths; `IVERILOG_LIBDIR` supports a relocated
 Icarus installation. No simulator is installed automatically.
 
-### ws41 with VCS 2022.06
+### Licensed host with VCS 2022.06
 
 Package the sources from local WSL; the workstation can generate its own
 vectors with Python, so no RISC-V compiler or memory image is needed:
@@ -80,18 +80,18 @@ vectors with Python, so no RISC-V compiler or memory image is needed:
 ```sh
 mkdir -p build
 tar -czf build/xqmac8_unit_sources.tar.gz src/rtl/xqmac8.sv tests/rtl/tb_xqmac8.sv scripts/gen_xqmac8_vectors.py scripts/run_xqmac8_rtl_tests.py
-scp -P 11922 build/xqmac8_unit_sources.tar.gz m112062333@bigbird.ee.nthu.edu.tw:~/
+# Transfer build/xqmac8_unit_sources.tar.gz using your site’s normal procedure.
 ```
 
-Ensure the archive is accessible from ws41, then in **tcsh**:
+On the simulator host, load VCS 2022.06 using your site's setup and verify
+the version. The commands below run in **tcsh** after that setup:
 
 ```tcsh
-source /usr/cadtool/user_setup/08-vcs-2022.csh 2022.06
 rehash
 which vcs
-mkdir -p ~/xqmac8_unit
-tar -xzf ~/xqmac8_unit_sources.tar.gz -C ~/xqmac8_unit
-python3 ~/xqmac8_unit/scripts/run_xqmac8_rtl_tests.py --sim vcs
+set unit = `mktemp -d "$HOME/xqmac8-unit.XXXXXX"`
+tar -xzf ~/xqmac8_unit_sources.tar.gz -C "$unit"
+python3 "$unit/scripts/run_xqmac8_rtl_tests.py" --sim vcs
 echo $status
 ```
 
@@ -132,7 +132,7 @@ python3 -m unittest discover -s tests -p test_xqmac8_vectors.py -v
 
 Keep sources under version control, logs under `build/`, and use a clean
 build after changing simulator releases. For licensing and host details,
-see the [workstation tutorial](../workstation_script/Workstation_EDA_Tutorial_self.md).
+use your site’s licensed VCS setup and the [public CV-Wally reproduction guide](cvw_final_reproduction.md).
 
 ## 4. CV-Wally integration
 

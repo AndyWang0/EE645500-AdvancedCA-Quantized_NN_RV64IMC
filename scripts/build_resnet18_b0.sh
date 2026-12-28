@@ -3,7 +3,6 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
-export PATH="${HOME}/riscv/bin:${PATH}"
 MODE="${1:-b0}"
 case "$MODE" in
     0|b0) MODE_NAME=b0; MODE=0 ;;

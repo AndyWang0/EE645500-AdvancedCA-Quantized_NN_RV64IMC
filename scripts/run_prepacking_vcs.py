@@ -34,9 +34,13 @@ HPM_FIELDS = {
 }
 
 
-def run_case(root, output, timeout, expected_outputs, activity, reuse_logs, case):
+def run_case(root, output, timeout, expected_outputs, activity, reuse_logs, case, architecture=False):
     layout, mode, simulator = case
     bundle = layout + ("-x2" if mode == "x2" else "")
+    if architecture:
+        workload = "fc" if expected_outputs == 1000 else "conv"
+        firmware = "loop" if simulator in ("loop", "both") else "control"
+        bundle = f"{workload}/{firmware}"
     elf = root / bundle / f"conv_tile_{mode}"
     executable = root / f"sim-{simulator}" / "sim_out"
     label = f"{layout}-{mode}-16"
@@ -112,17 +116,23 @@ def main():
     parser.add_argument("--timeout", type=int, default=5400, help="seconds per simulation")
     parser.add_argument("--fc", action="store_true", help="check the full 1000-output FC operator")
     parser.add_argument("--activity", action="store_true", help="measure a bounded kernel activity sample at 16 ns")
+    parser.add_argument("--architecture", action="store_true",
+                        help="sample the four X2 architecture configurations using the architecture fixture layout")
     parser.add_argument("--reuse-logs", action="store_true",
                         help="validate completed VCS logs and convert existing waveforms without rerunning")
     args = parser.parse_args()
+    if args.architecture and not args.activity:
+        parser.error("--architecture requires --activity; use run_cvw_arch_extensions.py for cycle results")
     root, output = args.root.resolve(), args.output.resolve()
     if not args.reuse_logs:
         output.mkdir()
     cases = POWER_CASES if args.fc else (CASES[:2] + CASES[4:6] if args.activity else CASES)
+    if args.architecture:
+        cases = [(variant, "x2", variant) for variant in ("control", "loop", "stream", "both")]
     outputs = 1000 if args.fc else 1024
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         rows = list(pool.map(lambda case: run_case(root, output, args.timeout, outputs, args.activity,
-                                                   args.reuse_logs, case), cases))
+                                                   args.reuse_logs, case, args.architecture), cases))
     with (output / "cvw_tile.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()

@@ -1,5 +1,7 @@
 # ResNet-18 ISA and CV-Wally Evaluation
 
+Start with the [public reproduction index](README.md#reproduction-documents) and the [fixed-cache CV-Wally guide](docs/cvw_final_reproduction.md) to rerun these experiments. Paths under `build/` refer to local raw archives, not files required from a GitHub clone.
+
 ## Comparison rule: fixed cache capacity
 
 Keep the **16 KiB I-cache and 16 KiB D-cache** fixed for every baseline and
@@ -13,7 +15,7 @@ comparisons and conclusions here.
 
 The two implemented options are **hardware loops (+15%)** and
 **hardware prefetching / stream buffer (+15%)**. Those are the option
-weights in the [specification](rv64imc_quantized_nn_term_project.md#7-architecture-extensions);
+weights in the course specification;
 the extension credit is capped at +20%. The
 [implementation plan](docs/architecture_extension_plan.md) specifies the
 instruction, fill-buffer protocol, supported firmware contract, and
@@ -244,7 +246,7 @@ and hold at the common 16 ns reporting period. None meets the 5 ns target.
 ### Evidence that motivated the architecture experiments
 
 These were proposals from the options in the
-[project specification](rv64imc_quantized_nn_term_project.md#7-architecture-extensions),
+course project specification,
 based on the previous X2 build. The first two are now implemented and
 evaluated above; the third remains a follow-up. Keep cache capacity,
 memory system, clock methodology, and firmware inputs matched.
@@ -414,32 +416,12 @@ annotation reports).
 
 ### Reproduce the FC and activity tests
 
-Keep the validator, benchmark results, waveform files, and power reports
-in a separate run directory. Set `RESNET18_PREPACK_WEIGHTS=0` and `=1`
-for the matched Spike runs as below. In the X1/X2 full-model histograms,
-the expected packed-MAC count includes both convolution and FC.
-
-For the standalone FC firmware, use `CVW_TILE_FC=1 CVW_TILE_POWER=1`
-with [the tile builder](scripts/build_cvw_conv_tile.sh), set the normal
-runtime/prepacked flag, and use `--x2` for the X2 ELF. Use the same
-builder without `CVW_TILE_FC=1` for convolution power. The activity build
-also emits the checked kernel entry/exit marker addresses. Compile the
-fixed 16 KiB SRAM-backed RTL in VCS 2022.06 with HPM counters, the
-[activity probe](tests/rtl/cvw_activity_probe.svh) and split-fetch probe,
-the SAED32 SRAM functional models, and VCD debug access. The testbench
-clock for activity runs is **16 ns** (8 ns per half-period).
-
-Run [the harness](scripts/run_prepacking_vcs.py) with `--fc --activity`
-for FC and `--activity --timeout 5400` for convolution. The timeout is host
-wall time, not simulated core time; the scalar SRAM-model run is the longest.
-The harness checks output agreement and
-keeps the full kernel cycle count separate from the sampled activity. The
-probe skips **4,096 cycles** after the kernel marker and records **8,192
-cycles** (131,072 ns). The converter reads the VCD timescale and verifies
-the resulting SAIF duration. Apply the sample to its matching mapped
-netlist with [report_cvw_ppa.tcl](scripts/report_cvw_ppa.tcl) using
-`CORE_DDC`, `SAED32`, and `CORE_SAIF`. Without `CORE_SAIF`, that script
-reproduces the detailed setup/hold sweep instead.
+Use Steps 4–6 of the [root runbook](README.md#reproduce-the-experiments).
+The final kernel tables use marked firmware with SRAM functional models at
+16 ns. The activity interval is separate from the full kernel interval. All
+output bytes must match before either result is accepted. The
+[measurement protocol](docs/cvw_final_reproduction.md#6-measure-sampled-power)
+defines the sample, coverage checks, and SAIF-to-checkpoint pairing.
 
 ## Earlier convolution-only prepacking study
 
@@ -634,68 +616,15 @@ not measured in this earlier convolution-only run.
 
 ### Reproduce the prepacking comparison
 
-Use the pinned model and patched Spike setup already described below. The
-export option adds the packed header without changing the normal graph,
-bias, weight, or quantization outputs:
-
-```bash
-.venv/bin/python scripts/export_litert_model.py \
-    --model model/source/resnet18/resnet18_int8_channelwise.tflite \
-    --out-dir model/exported/resnet18 --prepack-weights
-
-export SPIKE_BIN=/absolute/path/to/pinned/custom/spike
-for layout in runtime prepacked; do
-    export RESNET18_BUILD_DIR="build/prepack-eval/$layout/firmware"
-    export RESNET18_RESULTS_DIR="build/prepack-eval/$layout"
-    if [[ $layout == runtime ]]; then
-        export RESNET18_PREPACK_WEIGHTS=0
-        modes=(b0 b1 x1 x2)
-    else
-        export RESNET18_PREPACK_WEIGHTS=1
-        modes=(x1 x2)
-    fi
-    for mode in "${modes[@]}"; do
-        bash scripts/validate_resnet18_b0_spike.sh "$mode" || exit
-    done
-    bash scripts/run_resnet18_benchmarks_selective.sh "${modes[@]}" || exit
-done
-```
-
-For each tile pair, build with [the tile builder](scripts/build_cvw_conv_tile.sh)
-both with and without `RESNET18_PREPACK_WEIGHTS=1`; use `--x2` for X2 and
-`CVW_TILE_ALIGN_LOOPS=1` on **both** members of the alignment experiment.
-The builder gives each archive a distinct name. Extract and verify each
-bundle's manifest. Run Spike `-g` with the same tile ELF, save the exit code,
-and pass the histogram, disassembly and status file to
-[the tile histogram analyzer](scripts/analyze_cvw_tile_histogram.py).
-
-For RTL, use the pinned [two-read hardware build](docs/xqmac8_cvw_integration_2stage.md),
-enable `PrintHPMCounters=1` in all four simulators, and include
-[the split-fetch probe](tests/rtl/cvw_fetch_spill_probe.svh) once in the
-testbench. Build `sim-off`, `sim-on`, and `sim-both` with the **same 16 KiB
-cache configuration**. Extract the firmware into
-`runtime`, `prepacked`, `runtime-aligned`, and `prepacked-aligned`, with
-`-x2` appended to the X2 firmware directories. The current
-[RTL harness](scripts/run_prepacking_vcs.py) no longer has a larger-cache
-case. Neither Spike's instruction counts nor simulator host CPU time
-substitutes for measured RTL cycles. The same build options on current code
-also enable packed FC in X1/X2; the earlier full-model totals are retained
-as historical measurements, not expected output for the current software.
-
-For area and timing, install the SAED32 cache adapters with
-[configure_cvw_final.py](scripts/configure_cvw_final.py) in a separate
-pinned synthesis checkout with the same two-read IEU. Run
-[synth_cvw_final.tcl](scripts/synth_cvw_final.tcl) in separate output
-directories with `CORE_VARIANT=baseline`, `x1`, or `x2`, holding
-`CORE_CONFIG=rv64imc_nn`, `CLOCK_NS=5.0`, `SAED32_CACHE=1`, and
-`SYNTH_EFFORT=low` fixed. Require a successful completion marker, resolved
-SAED32 library references, and final area, timing, and QoR reports. The
-archived runtime on `ws41` exceeded a 70-minute timeout for all variants.
-
-The checked raw evidence is archived locally under `build/prepack-eval/`
-as `spike-evidence.tar.gz`, `vcs-evidence.tar.gz`, and
-`synthesis-complete.tar.gz`. The workstation run was
-`~/xqmac8-prepack.KHMRr9/`.
+Use the [root runbook](README.md#reproduce-the-experiments) for matched Spike
+and VCS runs, including the paired 64-byte CONV alignment control. Match
+hardware mode, weight layout, fixture, binary hash, and counting scope when
+comparing results. The earlier CONV-only full-model tables used scalar FC.
+Use the current packed-FC full-model results for reproductions with the
+current executor. The earlier raw Spike, VCS, and synthesis archives
+were recorded locally under `build/prepack-eval/`. Preserve the earlier
+data as provenance, not as expected output from current code. No capacity
+sweep is part of the current workflow.
 
 ## Original runtime-packed study (historical)
 
@@ -868,14 +797,7 @@ base, the tested executable's provenance, and the registration patch.
 
 ## Performance targets and limits
 
-ISA coverage includes a microbenchmark, convolution and fully connected
-operators, and complete inference. The synthetic B0-to-X2 instruction
-ratio is about 1.57, fully connected self counts are unchanged, and the
-3.04× whole-program instruction reduction does not establish end-to-end
-speedup. The [final CV-Wally evaluation](docs/report_final.md#5-rtl-performance-and-bottlenecks)
-meets the separate ≥2× kernel-cycle target on a reference-checked
-convolution tile. The final report distinguishes the software gain,
-incremental ISA changes, and architectural cache-capacity experiment.
+Coverage includes a synthetic GEMM microbenchmark, convolution and FC, and complete inference in Spike. The latest fixed-cache VCS results exceed the 2× kernel-cycle target on both CONV and FC. The checked FC Spike benchmark also exceeds the 2× dynamic-instruction reduction alternative for offline-packed X2 versus B0. Use the [current RTL and ISA tables](results/tables/fully_connected/), not the archived capacity sweep, for these claims. Full-model RTL speedup was not measured.
 
 Validation establishes agreement for the recorded deterministic fixture,
 not ImageNet accuracy or exhaustive input equivalence. Spike provides no
