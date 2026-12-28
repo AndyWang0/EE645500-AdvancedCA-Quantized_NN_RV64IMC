@@ -132,13 +132,18 @@ operators in the [executor](src/benchmarks/resnet18_b0_executor.c).
 B1/X1/X2 share an always-inlined convolution core behind noinline entry
 points. A single-position contiguous patch is reused across output channels.
 Channel correction terms are hoisted. X1/X2 pack activations once per output
-position; weights are packed at runtime. Scratch storage is at most 15,360
+position; weights are packed at runtime or loaded from the optional offline
+packed table. Scratch storage is at most 15,360
 bytes, with reduction capacity 4,608 and channel capacity 512. Larger shapes
 fall back to B0. Static scratch makes this implementation non-reentrant.
 
-Fully connected MACs and convolution tails remain scalar in every model mode.
-X2 also accelerates eligible fully connected requantization. The independent
-synthetic GEMM exercises packed MACs in both X1 and X2.
+The fully connected layer is scalar in B0/B1. In X1/X2 it packs the input
+vector once into the shared scratch, then applies `xqmac8` to contiguous OI
+weight groups. The offline option uses the same per-operator descriptors as
+convolution; the original bytes handle tails and unsupported shapes. Bias
+and symmetric-weight zero-point correction are unchanged. X1 requantizes
+in software; X2 uses `xqrequant8` where representable and retains the wide
+scalar fallback. The independent synthetic GEMM is unchanged.
 
 ## Compiler interface and verification
 

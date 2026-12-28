@@ -38,6 +38,53 @@ def array_literal(values: np.ndarray, per_line: int = 16) -> str:
     return ",\n".join(rendered)
 
 
+def pack_weights(values: np.ndarray) -> np.ndarray:
+    """Pack each OHWI or OI output row separately in xqmac8 lane order."""
+    if values.dtype != np.int8 or values.ndim not in (2, 4) or any(size == 0 for size in values.shape):
+        raise ValueError("packing requires nonempty signed INT8 OHWI or OI weights")
+    channels = values.shape[0]
+    groups = math.prod(values.shape[1:]) // 8
+    lanes = values.reshape(channels, -1)[:, :8 * groups].view(np.uint8)
+    lanes = lanes.reshape(channels, groups, 8).astype(np.uint64)
+    return np.bitwise_or.reduce(lanes << (np.arange(8, dtype=np.uint64) * 8), axis=2)
+
+
+def write_packed_weights(path: Path, operators: list, weights_records: list) -> None:
+    weights = {record["index"]: values for record, values in weights_records}
+    entries = []
+    with path.open("w", encoding="utf-8") as out:
+        out.write("#ifndef RESNET18_PACKED_WEIGHTS_H\n#define RESNET18_PACKED_WEIGHTS_H\n"
+                  "#include <stdint.h>\n\n"
+                  "typedef struct {\n    const uint64_t *words;\n"
+                  "    uint32_t channels, reduction, words_per_channel;\n"
+                  "} resnet18_packed_weights_t;\n\n")
+        for op in operators:
+            expected_rank = {"CONV_2D": 4, "FULLY_CONNECTED": 2}.get(op["operator"])
+            if expected_rank is None or len(op["inputs"]) < 2:
+                continue
+            values = weights.get(op["inputs"][1])
+            if values is None:
+                continue
+            if values.ndim != expected_rank:
+                raise ValueError(f"operator {op['index']} weights must have rank {expected_rank}")
+            packed = pack_weights(values)
+            channels, groups = packed.shape
+            if not groups:
+                continue
+            name = f"resnet18_packed_op_{op['index']}"
+            guard = f"#if !defined(RESNET18_PACKED_WEIGHT_OP) || RESNET18_PACKED_WEIGHT_OP == {op['index']}\n"
+            out.write(guard)
+            out.write(f"static const uint64_t {name}[{packed.size}] __attribute__((aligned(8))) = {{\n")
+            flat = packed.ravel()
+            for start in range(0, flat.size, 4):
+                out.write("    " + ", ".join(f"UINT64_C(0x{int(word):016x})" for word in flat[start:start + 4]) + ",\n")
+            out.write("};\n#endif\n\n")
+            entries.append(guard + f"    [{op['index']}] = {{{name}, {channels}, {math.prod(values.shape[1:])}, {groups}}},\n#endif\n")
+        out.write(f"static const resnet18_packed_weights_t resnet18_packed_weights[{max(1, len(operators))}] = {{\n")
+        out.writelines(entries or ["    {0},\n"])
+        out.write("};\n\n#endif\n")
+
+
 def enum_name(enum_type: Any, value: int) -> str:
     for name in dir(enum_type):
         if name.isupper() and getattr(enum_type, name) == value:
@@ -131,6 +178,8 @@ def main() -> None:
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--test-dir", type=Path)
+    parser.add_argument("--prepack-weights", action="store_true",
+                        help="also export aligned convolution and fully connected weights for RV64 X1/X2")
     args = parser.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -294,6 +343,8 @@ def main() -> None:
                  "RESNET18_EXPORTED_WEIGHTS_H")
     write_arrays(args.out_dir / "resnet18_biases.h", bias_records,
                  "RESNET18_EXPORTED_BIASES_H")
+    if args.prepack_weights:
+        write_packed_weights(args.out_dir / "resnet18_packed_weights.h", operators, weights_records)
 
     with (args.out_dir / "resnet18_shapes.h").open("w", encoding="utf-8") as out:
         out.write("#ifndef RESNET18_EXPORTED_SHAPES_H\n#define RESNET18_EXPORTED_SHAPES_H\n#include <stdint.h>\n\n")

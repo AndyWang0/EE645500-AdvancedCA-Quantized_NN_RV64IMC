@@ -5,6 +5,15 @@
 
 /* Minimal graph metadata for the kernel's fused-activation and zero-point
  * lookups. Do not link the complete generated graph or its tensor storage. */
+#ifdef CVW_TILE_FC
+static const int32_t tile_outputs[] = {41};
+const resnet18_operator_t resnet18_operators[37] = {
+    [36] = {.outputs = tile_outputs}
+};
+resnet18_tensor_t resnet18_tensors[42] = {
+    [41] = {.zero_point = TILE_OUTPUT_ZP}
+};
+#else
 static const int32_t tile_outputs[] = {66};
 const resnet18_operator_t resnet18_operators[6] = {
     [5] = {.fused_activation = 1, .outputs = tile_outputs}
@@ -12,6 +21,7 @@ const resnet18_operator_t resnet18_operators[6] = {
 resnet18_tensor_t resnet18_tensors[67] = {
     [66] = {.zero_point = TILE_OUTPUT_ZP}
 };
+#endif
 
 extern volatile uint64_t tohost;
 __asm__(".section .text.init,\"ax\"\n"
@@ -41,6 +51,8 @@ __asm__(".section .text.init,\"ax\"\n"
 #else
 #error Tile benchmark only supports B0, B1, X1 and X2
 #endif
+#define STRING_(x) #x
+#define STRING(x) STRING_(x)
 
 #ifndef CVW_TILE_VERIFY_ONLY
 static inline void snapshot(uint64_t *cycles, uint64_t *instructions)
@@ -73,9 +85,27 @@ int main(void)
     /* First kernel invocation after reset; no explicit cache warm-up. */
     snapshot(&c0, &i0);
 #endif
+#ifdef CVW_TILE_POWER
+    __asm__ volatile (".globl cvw_activity_start\ncvw_activity_start:\n\tnop" ::: "memory");
+#endif
+#ifdef CVW_TILE_FC
+#if RESNET18_EXECUTION_MODE >= 2
+    fully_connected_custom(36, tile_input, g0_p_fc_weight, g0_p_fc_bias,
+                           output, 512, TILE_OUTPUT_COUNT, resnet18_op_36_input_zero_point,
+                           TILE_OUTPUT_ZP);
+#else
+    fully_connected_scalar(36, tile_input, g0_p_fc_weight, g0_p_fc_bias,
+                           output, 512, TILE_OUTPUT_COUNT, resnet18_op_36_input_zero_point,
+                           TILE_OUTPUT_ZP);
+#endif
+#else
     TILE_KERNEL(5, tile_input, g0_p_layer1_0_conv1_weight,
                 g0_native_zero_bias_op12, output, 6, 6, 64, 4, 4, 64, 3, 3, 1,
                 resnet18_op_5_input_zero_point);
+#endif
+#ifdef CVW_TILE_POWER
+    __asm__ volatile (".globl cvw_activity_end\ncvw_activity_end:\n\tnop" ::: "memory");
+#endif
 #ifndef CVW_TILE_VERIFY_ONLY
     snapshot(&c1, &i1);
 #endif
@@ -97,7 +127,7 @@ int main(void)
         }
     }
 #ifdef CVW_TILE_VERIFY_ONLY
-    report_text("CVW_TILE_PASS mode=" TILE_MODE " outputs=1024\n");
+    report_text("CVW_TILE_PASS mode=" TILE_MODE " outputs=" STRING(TILE_OUTPUT_COUNT) "\n");
 #else
     /* Show the back-to-back counter sampling cost separately. */
     snapshot(&empty_c0, &empty_i0);
@@ -106,7 +136,7 @@ int main(void)
     report_hex(c1 - c0);
     report_text(" instret=");
     report_hex(i1 - i0);
-    report_text(" outputs=1024 sample_cycles=");
+    report_text(" outputs=" STRING(TILE_OUTPUT_COUNT) " sample_cycles=");
     report_hex(empty_c1 - empty_c0);
     report_text(" sample_instret=");
     report_hex(empty_i1 - empty_i0);

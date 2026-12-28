@@ -1,0 +1,4 @@
+variant,config,clock_target_ns,cell_area_um2,macro_area_um2,overhead_vs_baseline_percent,critical_path_ns,setup_wns_ns,violating_setup_paths,leaf_cells,design_rule_violations,startpoint,endpoint
+baseline,rv64imc_nn,5.0,3671771.464283,2444217.046875,0.000000,11.51,-6.54,88593.00,337957,0,dut/ifu/pcreg/q_reg[12],dut/ifu/bus.icache.icache/CacheWays[2]/ValidWay_reg
+x1,rv64imc_nn,5.0,3677260.720653,2444217.046875,0.149499,11.33,-6.36,88712.00,338909,0,dut/ifu/pcreg/q_reg[43],dut/ifu/bus.icache.icache/CacheWays[0]/ValidWay_reg
+x2,rv64imc_nn,5.0,3703604.524836,2444217.046875,0.866967,11.91,-6.94,88764.00,347698,0,dut/ifu/pcreg/q_reg[30],dut/ifu/bus.icache.icache/CacheWays[3]/ValidWay_reg

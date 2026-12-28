@@ -8,6 +8,6 @@ SECTIONS {
     .rodata : { *(.rodata*) *(.srodata*) }
     .data : { *(.data*) *(.sdata*) }
     .bss : { *(.bss*) *(.sbss*) *(COMMON) }
-    ASSERT(. < 0x800f0000, "test image overlaps reserved stack")
-    __stack_top = 0x80100000;
+    __stack_top = DEFINED(test_stack_top) ? test_stack_top : 0x80100000;
+    ASSERT(. < __stack_top - 0x10000, "test image overlaps reserved stack")
 }

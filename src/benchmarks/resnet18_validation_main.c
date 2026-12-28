@@ -16,11 +16,17 @@ volatile uint32_t resnet18_validation_mismatches;
 volatile uint32_t resnet18_validation_first_index;
 volatile int8_t resnet18_validation_expected;
 volatile int8_t resnet18_validation_actual;
+#ifndef CVW_FULL_MODEL
 static volatile uint64_t validation_syscall[8] __attribute__((aligned(8)));
+#endif
 static char validation_message[128];
 
 static void report_message(const char *message, uint32_t length)
 {
+#ifdef CVW_FULL_MODEL
+    for (uint32_t i = 0; i < length; ++i)
+        tohost = UINT64_C(0x0101000000000000) | (uint8_t)message[i];
+#else
     validation_syscall[0] = 64;
     validation_syscall[1] = 1;
     validation_syscall[2] = (uintptr_t)message;
@@ -29,7 +35,32 @@ static void report_message(const char *message, uint32_t length)
     tohost = (uintptr_t)validation_syscall;
     while (fromhost == 0)
         __asm__ volatile ("nop" ::: "memory");
+#endif
 }
+
+#ifdef CVW_FULL_MODEL
+typedef struct {
+    uint64_t cycles, instret, load_stalls, dcache_accesses, dcache_misses, dcache_stalls;
+} core_counters_t;
+
+static inline void snapshot(core_counters_t *result)
+{
+    __asm__ volatile (
+        "csrr %0, mcycle\n\tcsrr %1, minstret\n\tcsrr %2, mhpmcounter11\n\t"
+        "csrr %3, mhpmcounter13\n\tcsrr %4, mhpmcounter14\n\tcsrr %5, mhpmcounter15"
+        : "=r" (result->cycles), "=r" (result->instret), "=r" (result->load_stalls),
+          "=r" (result->dcache_accesses), "=r" (result->dcache_misses),
+          "=r" (result->dcache_stalls) :: "memory");
+}
+
+static void report_counter(const char *name, uint64_t value)
+{
+    while (*name)
+        tohost = UINT64_C(0x0101000000000000) | (uint8_t)*name++;
+    for (int shift = 60; shift >= 0; shift -= 4)
+        tohost = UINT64_C(0x0101000000000000) | (uint8_t)"0123456789abcdef"[(value >> shift) & 15];
+}
+#endif
 
 #define REFERENCE_CASE(id) \
     case id: *bytes = sizeof(resnet18_reference_tensor_##id); \
@@ -148,7 +179,16 @@ int main(void)
     uint32_t tensor;
     unsigned compared = 0;
     resnet18_load_input(resnet18_input, sizeof(resnet18_input));
+#ifdef CVW_FULL_MODEL
+    static const char start[] = "CVW_MODEL_BEGIN\n";
+    core_counters_t before, after;
+    report_message(start, sizeof(start) - 1);
+    snapshot(&before);
+#endif
     resnet18_run();
+#ifdef CVW_FULL_MODEL
+    snapshot(&after);
+#endif
     for (tensor = 0; tensor < resnet18_tensor_count; ++tensor) {
         if (resnet18_tensors[tensor].constant_data)
             continue;
@@ -165,10 +205,21 @@ int main(void)
 
     resnet18_validation_status = 1;
     report_message(success, sizeof(success) - 1);
+#ifdef CVW_FULL_MODEL
+    report_counter("CVW_MODEL cycles=0x", after.cycles - before.cycles);
+    report_counter(" instret=0x", after.instret - before.instret);
+    report_counter(" load_stalls=0x", after.load_stalls - before.load_stalls);
+    report_counter(" dcache_accesses=0x", after.dcache_accesses - before.dcache_accesses);
+    report_counter(" dcache_misses=0x", after.dcache_misses - before.dcache_misses);
+    report_counter(" dcache_stalls=0x", after.dcache_stalls - before.dcache_stalls);
+    report_message("\n", 1);
+    tohost = 1;
+#else
     validation_syscall[0] = 93;
     validation_syscall[1] = 0;
     fromhost = 0;
     tohost = (uintptr_t)validation_syscall;
+#endif
     for (;;)
         __asm__ volatile ("nop" ::: "memory");
 }

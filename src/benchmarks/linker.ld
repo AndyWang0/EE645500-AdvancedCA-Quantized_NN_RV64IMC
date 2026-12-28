@@ -11,6 +11,7 @@ SECTIONS
     . = ORIGIN(RAM);
 
     .text : {
+        KEEP(*(.text.init))
         *(.text.startup)
         *(.text*)
     } > RAM
@@ -44,5 +45,6 @@ SECTIONS
     } > RAM
 
     . = ALIGN(16);
-    __stack_top = ORIGIN(RAM) + LENGTH(RAM) - 16;
+    __stack_top = DEFINED(resnet18_stack_top) ? resnet18_stack_top : ORIGIN(RAM) + LENGTH(RAM) - 16;
+    ASSERT(__bss_end + 0x10000 < __stack_top, "ResNet-18 image overlaps reserved stack")
 }
